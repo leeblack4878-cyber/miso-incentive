@@ -1,3 +1,4 @@
+import {DECEMBER_POLICY_VERSION,isDecemberPolicy,decemberQuality,employeeQualityDeduction} from './decemberPolicy.js';
 import {calculateNovemberWeekendGrade} from './novemberWeekendPolicy.js';
 import {NOVEMBER_POLICY_VERSION,NOVEMBER_RENEWAL_RATES} from './novemberPolicy.js';
 import {october23SimBonus} from './october23Policy.js';
@@ -176,8 +177,8 @@ function renewRate(config,key){ return Number((config?.renew||DEFAULT_RENEW).fin
 
 function calculateHouseholdRenew(item,config){
   const speed=item?.speed||'1g';
-  if([SEPTEMBER_POLICY_VERSION,OCTOBER_POLICY_VERSION,NOVEMBER_POLICY_VERSION].includes(config?.policyVersion)){
-    const invalid=!!item?.downSpeed||config?.policyVersion===NOVEMBER_POLICY_VERSION&&(!!item?.deleted||['cancelled','deleted'].includes(item?.status));
+  if([SEPTEMBER_POLICY_VERSION,OCTOBER_POLICY_VERSION,NOVEMBER_POLICY_VERSION,DECEMBER_POLICY_VERSION].includes(config?.policyVersion)){
+    const invalid=!!item?.downSpeed||[NOVEMBER_POLICY_VERSION,DECEMBER_POLICY_VERSION].includes(config?.policyVersion)&&(!!item?.deleted||['cancelled','deleted'].includes(item?.status));
     const premiumSafe=item?.plan==='premiumSafe';
     const baseKey=premiumSafe
       ? `renewPremiumSafe${speed==='1g'?'1G':speed==='500'?'500':'100'}`
@@ -186,7 +187,7 @@ function calculateHouseholdRenew(item,config){
     const speedUpPay=!invalid&&item?.speedUp?renewRate(config,'renewSpeedUp'):0;
     const hsKey=speed==='1g'?'renewSimul1G':speed==='500'?'renewSimul500':'';
     const hsPay=!invalid&&item?.hsSimul&&hsKey?renewRate(config,hsKey):0;
-    const tvPay=!invalid&&item?.tvUpsell&&(config?.policyVersion!==NOVEMBER_POLICY_VERSION||!item?.homeOnly)?renewRate(config,'renewTvUpsell'):0;
+    const tvPay=!invalid&&item?.tvUpsell&&(![NOVEMBER_POLICY_VERSION,DECEMBER_POLICY_VERSION].includes(config?.policyVersion)||!item?.homeOnly)?renewRate(config,'renewTvUpsell'):0;
     return {invalid,baseKey,base,soloDiscount:0,hsKey,hsPay,tvPay,speedUpPay,amount:Math.max(0,base+speedUpPay+hsPay+tvPay)};
   }
   const invalid=speed==='100'||!!item?.downSpeed||!!item?.temporaryUpgradeSame;
@@ -600,10 +601,13 @@ function computePay(draft, position, hireDate, month, config, mobileSpotPay = 0,
     : legacyHomeAnyCount;
   const homeNoPerformance = homeAnyCount === 0;
   const penaltyFactor = homeNoPerformance ? 0.5 : 1;
-  const novemberPolicy=config.policyVersion===NOVEMBER_POLICY_VERSION;
+  const decemberPolicy=isDecemberPolicy(config);
+  const novemberPolicy=config.policyVersion===NOVEMBER_POLICY_VERSION||decemberPolicy;
   const octoberPolicy=config.policyVersion===OCTOBER_POLICY_VERSION||novemberPolicy;
   const stockExempt=novemberPolicy?Math.min(rawSpecialReplacementPay,Number(draft.novemberStockPay||0)):0;
-  const specialReplacementPay=(rawSpecialReplacementPay-stockExempt)*(octoberPolicy?penaltyFactor:1)+stockExempt;
+  const strategyForModel=Number(strategicMetric?.strategicPointsWithoutDaemyung||0)+Math.max(Number(strategicMetric?.daemyungCount||0),Object.values(draft.sono||{}).reduce((s,v)=>s+Number(v||0),0))*2;
+  const modelHalf=homeNoPerformance||(hsCount(draft)>0&&strategyForModel/hsCount(draft)*100<200);
+  const specialReplacementPay=(rawSpecialReplacementPay-stockExempt)*(decemberPolicy?(modelHalf?.5:1):octoberPolicy?penaltyFactor:1)+stockExempt;
 
   const commissionParts = calculateMobileCommissionParts({
     matrix:draft.matrix||[],matrixRates:config.matrix||[],specialMatrixOffset,
@@ -646,7 +650,7 @@ function computePay(draft, position, hireDate, month, config, mobileSpotPay = 0,
     : homeAnyCount>0 ? calculateFlatIncentive(draft.homeAddon || {}, config.homeAddon || []) : 0;
   const renewPay = Math.max(0, calculateFlatIncentive(draft.renew || {}, config.renew || []) - Number(draft.renewSoloDiscountAmount || 0));
   const mnpBundlePay = calculateFlatIncentive(draft.mnpBundle || {}, config.mnpBundle || []);
-  const septemberPolicy=[SEPTEMBER_POLICY_VERSION,OCTOBER_POLICY_VERSION,NOVEMBER_POLICY_VERSION].includes(config.policyVersion);
+  const septemberPolicy=[SEPTEMBER_POLICY_VERSION,OCTOBER_POLICY_VERSION,NOVEMBER_POLICY_VERSION,DECEMBER_POLICY_VERSION].includes(config.policyVersion);
   const sonoPay = septemberPolicy
     ? (config.sono||[]).reduce((sum,item)=>sum+calculateSeptemberSono(Number(draft.sono?.[item.key]||0),Number(item.rate||0),Number(item.achievedRate||item.rate||0)),0)
     : calculateFlatIncentive(draft.sono || {}, config.sono || []);
@@ -658,7 +662,9 @@ function computePay(draft, position, hireDate, month, config, mobileSpotPay = 0,
   const sonoCount = Object.values(draft.sono || {}).reduce((sum, value) => sum + Number(value || 0), 0);
   const strategicPoints = Number(strategicMetric?.strategicPointsWithoutDaemyung || 0)
     + Math.max(Number(strategicMetric?.daemyungCount || 0), sonoCount) * 2;
-  const employeeStrategic = octoberPolicy
+  const employeeStrategic = decemberPolicy
+    ? decemberQuality({matrix:draft.matrix,strategicPoints,homeNoPerformance,plan115Counts:strategicMetric?.plan115Counts||{general:0,high:0,known:0,missing:0}})
+    : octoberPolicy
     ? octoberQuality({matrix:draft.matrix,strategicPoints,homeNoPerformance,plan115Counts:strategicMetric?.plan115Counts||{general:0,high:0,known:0,missing:0}})
     : month >= SEPTEMBER_POLICY_MONTH
     ? calculateEmployeeStrategicAdjustment({hsCount:hsCount(draft),simMnpCount:Object.values(draft.mnpBundle||{}).reduce((s,v)=>s+Number(v||0),0),strategicPoints})
@@ -674,7 +680,9 @@ function computePay(draft, position, hireDate, month, config, mobileSpotPay = 0,
     specialReplacementPay,strategicAdjustment:employeeStrategic.amount+Number(employeeStrategic.plan115Bonus||0),positionAllowance,
     extras:{novemberWeekendGrade:Number(novemberWeekendGrade?.amount||0),chuseokPay:month==='2026-09'?Number(draft.chuseokPolicy?.total||0):0,gradeBonus,homeGradePay,homeFlatPay,homeAddonPay,renewPay,mnpBundlePay,septemberWeekendSimMnpBonus:septemberWeekendSimMnpPolicy.amount+october23SimPolicy.amount,sonoPay,custRegBonus,tailoredBonus,tailoredAmountBonus},
   });
-  const {mobileGuaranteeBasis,guaranteedComponent,postGuaranteeExtras,currentPerformanceAmount,closingAmount,total}=settlement;
+  const qualityDeduction=decemberPolicy?employeeQualityDeduction(draft.employeeQualityReview):{amount:0,pending:false,items:[]};
+  const {mobileGuaranteeBasis,guaranteedComponent,postGuaranteeExtras}=settlement;
+  const currentPerformanceAmount=settlement.currentPerformanceAmount-qualityDeduction.amount,closingAmount=settlement.closingAmount-qualityDeduction.amount,total=settlement.total-qualityDeduction.amount;
 
   // 기존 화면/RAW 호환용
   const positionBase = minimumGuarantee;
@@ -684,7 +692,7 @@ function computePay(draft, position, hireDate, month, config, mobileSpotPay = 0,
   const performanceWithAllowance = mobileGuaranteeBasis;
 
   return {
-    novemberWeekendGrade,novemberPolicyReview:month==='2026-11'&&strategicMetric?.month===month?strategicMetric.novemberA176Review||[]:[],
+    qualityDeduction,novemberWeekendGrade,novemberPolicyReview:month==='2026-11'&&strategicMetric?.month===month?strategicMetric.novemberA176Review||[]:[],
     chuseokPolicy:month==='2026-09'?draft.chuseokPolicy:null,
     months, bucket, activityCount, baseActivityCount, bundle2ndActivityCount, tenurePay,
     mobilePoints, bundle2ndPoints, homeGatePoints, homeAddonPoints, addonApplies, totalPoints,

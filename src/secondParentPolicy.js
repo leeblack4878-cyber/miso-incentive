@@ -20,7 +20,7 @@ export function previousMonthBounds(saleDate) {
 export function validatePreviousSecond({saleDate,parent={},bundleKeys=[]}={}) {
   if(String(saleDate).slice(0,7)<'2026-10')return '전월 모단말 2ND는 10월 정책부터 적용해요.';
   const sameMonth=String(parent.date).slice(0,7)===String(saleDate).slice(0,7);
-  const models=saleDate>='2026-11-01'?(sameMonth?CURRENT_SECOND_PARENTS:NOVEMBER_PREVIOUS_PARENTS):(sameMonth?CURRENT_SECOND_PARENTS.filter(p=>p.key!=='iphone18_other'):PREVIOUS_SECOND_PARENTS);
+  const models=saleDate>='2026-12-01'?CURRENT_SECOND_PARENTS:saleDate>='2026-11-01'?(sameMonth?CURRENT_SECOND_PARENTS:NOVEMBER_PREVIOUS_PARENTS):(sameMonth?CURRENT_SECOND_PARENTS.filter(p=>p.key!=='iphone18_other'):PREVIOUS_SECOND_PARENTS);
   const model=models.find(x=>x.key===parent.model);
   if(!model)return '판매월에 인정되는 모단말 모델을 선택해주세요.';
   const bounds=previousMonthBounds(saleDate),date=parent.date||'';

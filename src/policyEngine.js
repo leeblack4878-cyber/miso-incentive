@@ -1,3 +1,5 @@
+import {mobileBaseAdjustmentForPolicy} from './decemberPolicy.js';
+import {DECEMBER_POLICY_VERSION,isDecemberPolicy} from './decemberPolicy.js';
 import {NOVEMBER_SECOND_HOME_PROMOTION,NOVEMBER_THIRD_HOME_PROMOTION,calculateNovemberHomeBonusFromOrders} from './novemberHomePolicy.js';
 import {calculateNovemberMnpHomeBonusFromOrders} from './novemberMnpHomePolicy.js';
 import {NOVEMBER_POLICY_VERSION,novemberBaseAdjustment} from './novemberPolicy.js';
@@ -119,7 +121,7 @@ export function calculateMobileSale(sale = {}, currentPolicy = {}) {
   const meta = sale?.source_meta || sale?.meta || {};
   const policy = resolveSalePolicySnapshot(sale, currentPolicy);
   const rawMatrixRate = isSecondOnlyBundle(meta)?0:positive(policy.matrixRates?.[Number(meta.ri)]?.[Number(meta.ci)]);
-  const matrixRate=rawMatrixRate+(policy.version===NOVEMBER_POLICY_VERSION?novemberBaseAdjustment(meta,rawMatrixRate):0);
+  const matrixRate=rawMatrixRate+([NOVEMBER_POLICY_VERSION,DECEMBER_POLICY_VERSION].includes(policy.version)?mobileBaseAdjustmentForPolicy(meta,rawMatrixRate,{policyVersion:policy.version}):0);
   const directVasKeys = meta.vasKeys || [];
   const bundleKeys = meta.bundle2ndKeys || [];
   const bundleVasMap = meta.bundleVasMap || {};
@@ -472,23 +474,23 @@ export function calculateHomePolicyFromOrders(orders = [], config = {}) {
     }
     if (bundle.hasTv) {
       const normalBase = homeTvGradeRate(totalInternetCount, network, bundle.speed);
-      const adjustment = homeMainTvPlanAdjustment(network, bundle.mainTvPlan);
+      const adjustment = isDecemberPolicy(config)&&network==='household'&&bundle.mainTvPlan==='premium'?200000:homeMainTvPlanAdjustment(network,bundle.mainTvPlan);
       const base = Math.max(0, normalBase - adjustment);
       gradePay += base;
       details.push({ date: bundle.date, customer: bundle.customer, type: '홈', item: '인터넷+TV 그레이드 수수료', amount: base, note: `${networkLabel} · ${speedLabel} · 총 인터넷 ${totalInternetCount}건 (${tierMin}건 구간)${adjustment?` · 주 셋탑 요금제 -${adjustment.toLocaleString()}원`:''}` });
       let additional = 0, item = '';
       if (bundle.simul === 'newChange') { additional = 100000; item = '홈 + HS 신규/기변 동시판매'; }
-      else if (bundle.simul === 'mnp') { additional = 300000; item = '홈 + HS MNP 동시판매'; }
+      else if (bundle.simul === 'mnp') { additional = isDecemberPolicy(config)?200000:300000; item = '홈 + HS MNP 동시판매'; }
       else if (bundle.simul === 'usedMnp' && network === 'household') { additional = 200000; item = '홈 + 중고MNP 동시판매 (85군↑·선약)'; }
       if (additional) {
         simulPay += additional;
         details.push({ date: bundle.date, customer: bundle.customer, type: '홈', item, amount: additional, note: `인터넷+TV · ${networkLabel}` });
       }
     } else {
-      const base = homeSoloRate(bundle.speed);
+      const base = isDecemberPolicy(config)&&bundle.speed==='1g'?150000:homeSoloRate(bundle.speed);
       soloPay += base;
       details.push({ date: bundle.date, customer: bundle.customer, type: '홈', item: '인터넷 단독 수수료', amount: base, note: `${networkLabel} · ${speedLabel} · 그레이드 건수에는 포함` });
-      if (bundle.simul !== 'none') {
+      if (!isDecemberPolicy(config)&&bundle.simul !== 'none') {
         simulPay += 50000;
         details.push({ date: bundle.date, customer: bundle.customer, type: '홈', item: '홈 단독 + HS 동시판매', amount: 50000, note: 'HS 가입유형 공통 +5만원' });
       }

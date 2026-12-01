@@ -1,3 +1,4 @@
+import {mobileBaseAdjustmentForPolicy} from '../decemberPolicy.js';
 import {inNovemberWeekend,novemberWeekendModel} from '../novemberWeekendPolicy';
 import {NOVEMBER_RENEWAL_OPTIONS,novemberBaseAdjustment,novemberStockBundlePay} from '../novemberPolicy.js';
 import {isOctober16Date,isOctober16Bundle,isAppleBundle,bundleAvailableForDate} from '../october16Policy';
@@ -1238,7 +1239,7 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
         secondOnlyBundle,secondParent:secondOnlyBundle?secondParent:null,
         ...(month>='2026-11'?novemberBaseMeta():{}),saleDate,simMnpPolicyEligible,policyEligibilityConfirmed:revision16?policyEligibilityConfirmed:undefined,reminders:mobileReminders,ri:mobileSaleDraft.ri,ci:mobileSaleDraft.ci,policySnapshot:editingSale?.source_meta?.policySnapshot||currentPolicySnapshot(config),strategicPlan:!!mobileStrategicPlan,vasKeys:mobileVasKeys,bundle2ndKeys:mobileBundle2ndKeys,bundleVasMap:mobileBundleVasMap,bundleSaleTypeMap:mobileBundleSaleTypeMap,bundleVasCommissionExcluded:true,appleInsuranceRepair20260923:true,usedMnpBundle:Number(mobileSaleDraft.ri)===5&&(month>='2026-10'?mobilePlanUsedMnpEligible(planDetail):Number(mobileSaleDraft.ci)<=3)?mobileUsedMnpBundle:false,teamOnly:activeTeamSupport,creditedStore:activeTeamSupport?teamSupportStore:null,specialPolicy
       }));
-      if(month>='2026-11'){meta.mobileBaseAdjustment=novemberBaseAdjustment(meta,config.matrix?.[meta.ri]?.[meta.ci]||0);meta.novemberStockBundlePay=novemberStockBundlePay(meta);}
+      if(month>='2026-11'){meta.mobileBaseAdjustment=mobileBaseAdjustmentForPolicy(meta,config.matrix?.[meta.ri]?.[meta.ci]||0,config);meta.novemberStockBundlePay=novemberStockBundlePay(meta);}
       const saleId=editingSale?.id||crypto.randomUUID();
       const tasks=buildReminderTasks({saleDate,reminders:mobileReminders,services:reminderServices(mobileVasKeys,config.vas||DEFAULT_VAS),previous:editingSale?.children?.tasks||[]});
       const expenses=mobileExpenseOpen?[{category:mobileExpenseCategory,amount:mobileExpenseAmount,memo:mobileExpenseMemo},...mobileExtraExpenses].filter(x=>Number(x.amount)>0).map(x=>({expense_date:saleDate,amount:Number(x.amount),category:x.category||'기타',customer_name:customer,memo:String(x.memo||'').trim()||null})):[];
@@ -1913,7 +1914,7 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
                 <select aria-label="모단말 모델" value={secondParent.model} onChange={e=>{
                   setSecondParent(v=>({...v,model:e.target.value}));setMobileBundle2ndKeys([]);setMobileBundleVasMap({});setMobileBundleSaleTypeMap({});
                 }} className="mt-1 w-full min-w-0 rounded-lg border p-2.5 bg-white">
-                  <option value="">선택해주세요</option>{(secondParent.date&&secondParent.date.slice(0,7)!==month?(month>='2026-11'?NOVEMBER_PREVIOUS_PARENTS:PREVIOUS_SECOND_PARENTS):CURRENT_SECOND_PARENTS.filter(p=>month>='2026-11'||p.key!=='iphone18_other')).map(x=><option key={x.key} value={x.key}>{x.label}</option>)}
+                  <option value="">선택해주세요</option>{(secondParent.date&&secondParent.date.slice(0,7)!==month?(month>='2026-12'?CURRENT_SECOND_PARENTS:month>='2026-11'?NOVEMBER_PREVIOUS_PARENTS:PREVIOUS_SECOND_PARENTS):CURRENT_SECOND_PARENTS.filter(p=>month>='2026-11'||p.key!=='iphone18_other')).map(x=><option key={x.key} value={x.key}>{x.label}</option>)}
                 </select>
               </label>
               <label className="block text-xs text-gray-600">모단말 판매일
