@@ -126,7 +126,7 @@ export function calculateMobileSale(sale = {}, currentPolicy = {}) {
   const bundleKeys = meta.bundle2ndKeys || [];
   const bundleVasMap = meta.bundleVasMap || {};
   const bundleSaleTypeMap = meta.bundleSaleTypeMap || {};
-  const directVasPay = directVasKeys.reduce((sum, key) => sum + positive(policy.vasRates?.[key]), 0);
+  const directVasPay = (policy.version===DECEMBER_POLICY_VERSION&&!(Number.isInteger(meta.ri)&&meta.ri>=0&&meta.ri<=4)?[]:directVasKeys).reduce((sum, key) => sum + positive(policy.vasRates?.[key]), 0);
   const bundlePay = bundleKeys.reduce((sum, key) => {
     const rate=positive(policy.bundleRates?.[key]),saleType=bundleSaleTypeMap?.[key]||'normal';
     if(isSecondOnlyBundle(meta)||isOctober16Bundle(key)||key==='b_R825FA')return sum+calculateSeptemberBundleSale({rate,saleType,

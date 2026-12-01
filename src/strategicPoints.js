@@ -26,6 +26,7 @@ export function calculateSaleStrategicPoints(meta = {}, date = meta.saleDate) {
 
 export function summarizeStrategicProducts(sales = []) {
   const plan115Counts={general:0,high:0,known:0,missing:0};
+  const nonHsVasCounts={};let nonHsVasAlreadyOffset=0;
   let october23SimCount=0,october23SimMissing=0;
   let strategicPoints = 0, daemyungCount = 0, insurance = 0, strategicVas = 0;
   (sales || []).forEach(sale => {
@@ -37,13 +38,17 @@ export function summarizeStrategicProducts(sales = []) {
     }
     if(!['cancelled','deleted'].includes(sale.status)&&!sale.deleted&&october23SimEligible(meta,sale.sale_date||meta.saleDate))october23SimCount++;
     if(!meta.teamOnly&&!meta.deleted&&!meta.cancelled&&!sale.deleted&&!['cancelled','deleted'].includes(sale.status)&&meta.ri===5&&(sale.sale_date||meta.saleDate)>='2026-10-23'&&(sale.sale_date||meta.saleDate)<='2026-10-26'&&meta.simMnpPolicyEligible===undefined)october23SimMissing++;
+    if(!meta.teamOnly&&!meta.deleted&&!meta.cancelled&&!sale.deleted&&!['cancelled','deleted'].includes(sale.status)&&Number.isInteger(meta.ri)&&meta.ri>=5&&meta.ri<=7){
+      for(const key of meta.vasKeys||[])nonHsVasCounts[key]=Number(nonHsVasCounts[key]||0)+1;
+      nonHsVasAlreadyOffset+=Math.max(0,Number(meta.specialPolicy?.normalVasFee||0));
+    }
     const keys = strategicProductKeys(meta);
     strategicPoints += keys.reduce((sum, key) => sum + productPoint(key,sale.sale_date||sale.source_meta?.saleDate), 0);
     daemyungCount += keys.includes('vasDaemyung') ? 1 : 0;
     insurance += keys.filter(key => key === 'vasPhonePass' || key === 'vasSafePass').length;
     strategicVas += keys.filter(key => ['vasKyobo', 'vasVcolor', 'vasVcolorBundle'].includes(key)).length;
   });
-  return { novemberA176Review:novemberA176Review(sales),novemberWeekendMobile:novemberWeekendMobile(sales),october23SimCount,october23SimMissing,plan115Counts, insurance, strategicVas, daemyungCount, insurancePoints:Number((insurance*.8).toFixed(10)),
+  return { nonHsVasCounts,nonHsVasAlreadyOffset,novemberA176Review:novemberA176Review(sales),novemberWeekendMobile:novemberWeekendMobile(sales),october23SimCount,october23SimMissing,plan115Counts, insurance, strategicVas, daemyungCount, insurancePoints:Number((insurance*.8).toFixed(10)),
     strategicPoints:Number(strategicPoints.toFixed(10)), strategicPointsWithoutDaemyung:Number((strategicPoints-daemyungCount*2).toFixed(10)) };
 }
 

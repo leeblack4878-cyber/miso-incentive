@@ -609,9 +609,10 @@ function computePay(draft, position, hireDate, month, config, mobileSpotPay = 0,
   const modelHalf=homeNoPerformance||(hsCount(draft)>0&&strategyForModel/hsCount(draft)*100<200);
   const specialReplacementPay=(rawSpecialReplacementPay-stockExempt)*(decemberPolicy?(modelHalf?.5:1):octoberPolicy?penaltyFactor:1)+stockExempt;
 
+  const nonHsVasDeduction=decemberPolicy?Math.max(0,calculateFlatIncentive(strategicMetric?.month===month?strategicMetric.nonHsVasCounts||{}:{},config.vas||[])-Number(strategicMetric?.month===month?strategicMetric.nonHsVasAlreadyOffset||0:0)):0;
   const commissionParts = calculateMobileCommissionParts({
     matrix:draft.matrix||[],matrixRates:config.matrix||[],specialMatrixOffset,
-    vasCounts:draft.vas||{},vasRates:config.vas||[],specialVasOffset,bundleFreeVasOffset,
+    vasCounts:draft.vas||{},vasRates:config.vas||[],specialVasOffset:specialVasOffset+nonHsVasDeduction,bundleFreeVasOffset,
     bundleCounts:draft.bundle2nd||{},bundleRates:config.bundle2nd||[],bundleFreeOffset,
     penaltyFactor,baseAdjustment:novemberPolicy?Number(draft.mobileBaseAdjustment||0):0,
   });
@@ -700,7 +701,7 @@ function computePay(draft, position, hireDate, month, config, mobileSpotPay = 0,
     mobileBaseAdjustment:novemberPolicy?Number(draft.mobileBaseAdjustment||0):0,
     matrixTotal, adjustedMatrixTotal, specialMatrixOffset, specialVasOffset, specialReplacementPay,
     rawBundle2ndTotal, bundleFreeOffset, bundleFreeVasOffset, bundle2ndTotal,
-    rawVasPay, vasPay, approvedMobileSpotPay, mobileMatrixPay, mobilePlanPay, bundle2ndPay,
+    nonHsVasDeduction,rawVasPay, vasPay, approvedMobileSpotPay, mobileMatrixPay, mobilePlanPay, bundle2ndPay,
     positionBase, positionAllowance, otherComponents, activitySupportFloor, minimumGuarantee,
     performanceComponents, performanceWithAllowance, mobileGuaranteeBasis, guaranteedComponent,
     currentPerformanceAmount, closingAmount, postGuaranteeExtras,

@@ -1,6 +1,7 @@
 // Curated from confirmed policy code, dated notices and owner corrections.
 // Append a record with each policy release; this is not an automatic chat import.
 export const POLICY_CHANGE_HISTORY = [
+ {id:'2026-12-employee-review',month:'2026-12',date:'2026-12-01',effective:'2026년12월1일부터',title:'12월 정책 재검토·HS 전용 VAS 지급 보완',changes:['비HS 메인회선 VAS 수수료가 포함될 수 있던 계산을 HS 개통만 지급하도록 보완.','외국인MNP 추가금 종료와 입력화면 일치.'],details:['가입기록·전략P·HS 지급액 및11월이전 보존.원본·확정급여 일괄수정 없음.','기존12월 판매는 원본을 읽어 조회금액 재계산.']},
  {id:'2026-12-employee',month:'2026-12',date:'2026-12-01',effective:'12월1일~별도공지',title:'12월 직원 지급정책',changes:['전략P200%미만HS·SIM건당2만원차감,모델추가금홈무성과/전략미달50%.','교보·V컬러링패키지1.5만,2ND L50520만·L345/L35513만.','홈MNP동시20만·1G단독15만·TV미준수20만,기존상품권차감유지.','익시오/U+ONE각90%미만미이행건당3만원씩회사확인차감.'],details:['11월이전·원본·확정급여보존.동일건두항목모두해당하면각각차감.','재약정/소노/업셀기존단가유지,12월키분리.']},
  {id:'2026-12-manager',month:'2026-12',date:'2026-12-01',effective:'2026년12월1일부터',title:'12월 관리자 목표·인센티브',changes:['삼미 정상월 목표 복귀. 전략P200%미만 HS·평가시상·판매퀄리티50%.','MNP20% 추가금 종료, 가정망 홈비중12%이상30만원.','꼬리표 비율2/4/5%에 건당10/20/30/40만원, U+ONE로그인90% 기준.'],details:['홈비중 구간별 단일차감. 전체2ND는 꼬리표 모수에1건, HS목표인정에는0.5건.','개인판매제외·코드별 환산은 회사확인값 사용. 이전월·확정급여 보존.']},
  {id:'2026-11-20-home-policies',month:'2026-11',date:'2026-11-20',effective:'개인 홈 11/20~23 · HS MNP 동시판매 11/17~30',title:'11월 개인 홈 활성화·HS MNP 동시판매',changes:['개인 홈 1건 10만원, 2건 이상 전건 15만원인 별도 기간 추가. 기존 기간은 유지.','HS MNP와 인터넷+TV 동시 유치, 11월 설치 완료 시 가정산 건당 10만원.'],details:['동시판매 실제 HS MNP 개통일은 최종 검증. 두 기간 중복 또는 불명확한 원본은 별도 동시판매 추가금 확인 대기.','확정급여·원본 데이터 변경 없음.']},
