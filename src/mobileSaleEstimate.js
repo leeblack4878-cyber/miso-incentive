@@ -16,7 +16,9 @@ export function changeStrategicMetric(metric, meta, direction, month = metric?.m
   const plan115Counts=Object.fromEntries(['general','high','known','missing'].map(key=>[key,Math.max(0,Number(metric.plan115Counts?.[key]||0)+direction*Number(part.plan115Counts?.[key]||0))]));
   const w=metric.novemberWeekendMobile,partW=part.novemberWeekendMobile;
   const weekend=w?{...w,...Object.fromEntries(['points','hsCount','bundleCount','pendingCount'].map(k=>[k,Math.max(0,Number(w[k]||0)+direction*Number(partW?.[k]||0))])),counts:Object.fromEntries(['general','strategy','bundle'].map(k=>[k,Math.max(0,Number(w.counts?.[k]||0)+direction*Number(partW?.counts?.[k]||0))]))}:undefined;
-  return {...metric,novemberWeekendMobile:weekend,...Object.fromEntries(['strategicPointsWithoutDaemyung','daemyungCount','october23SimCount'].map(key =>
+  const nonHsVasCounts={...metric.nonHsVasCounts};
+  for(const key of Object.keys(part.nonHsVasCounts||{}))nonHsVasCounts[key]=Math.max(0,Number(nonHsVasCounts[key]||0)+direction*Number(part.nonHsVasCounts[key]));
+  return {...metric,nonHsVasCounts,nonHsVasAlreadyOffset:Math.max(0,Number(metric.nonHsVasAlreadyOffset||0)+direction*Number(part.nonHsVasAlreadyOffset||0)),novemberWeekendMobile:weekend,...Object.fromEntries(['strategicPointsWithoutDaemyung','daemyungCount','october23SimCount'].map(key =>
     [key, Math.max(0, Number((Number(metric[key]||0)+direction*Number(part[key]||0)).toFixed(10)))])),plan115Counts};
 }
 
@@ -81,6 +83,7 @@ export function estimateMobileSale({meta,existingSale,dayKey,dailyDays,draft,str
   line('요금제',delta('matrixTotal')+([NOVEMBER_POLICY_VERSION,DECEMBER_POLICY_VERSION].includes(config.policyVersion)?mobileBaseAdjustmentForPolicy(meta,config.matrix?.[meta.ri]?.[meta.ci]||0,config):0));line('VAS·보험',delta('rawVasPay'));line('2ND 기본금액',delta('rawBundle2ndTotal'));
   line('홈 실적 기준 예상 조정',delta('mobilePlanPay')-delta('adjustedMatrixTotal')+delta('bundle2ndPay')-delta('bundle2ndTotal'));
   line('전략포인트 비중 · 해당 판매',strategyPerSale);
+  line('HS 개통 외 VAS 수수료 제외',-delta('nonHsVasDeduction'));
   line('중고 MNP 결합',delta('mnpBundlePay'));
   line('2ND 할인·조건 미충족 제외',-offsets.bundleOffset-offsets.vasOffset);
   line('인센미지급 특가 제외',-Number(sp.normalMatrixFee||0)-Number(sp.normalVasFee||0));

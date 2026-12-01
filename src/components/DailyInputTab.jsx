@@ -1947,7 +1947,7 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
                   {[['general','일반 모델'],['A176','A176'],['A185','A185'],['M140','M140']].map(([key,label])=><option key={key} value={key}>{label}</option>)}
                 </select>
               </label>
-              <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={mobileForeigner} onChange={e=>setMobileForeigner(e.target.checked)}/>외국인 MNP 추가 인센티브 대상</label>
+              {month<'2026-12'&&<label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={mobileForeigner} onChange={e=>setMobileForeigner(e.target.checked)}/>외국인 MNP 추가 인센티브 대상</label>}
               <p className="text-[10px] text-gray-500">A176·A185 기변 C 기본금30% · M140 기본금1만원 · 판매 활성화 추가금은 C 감액 제외</p>
             </div>}
             {mobileSaleDraft.ri===6&&getMobilePlan(planDetail)&&<p className="mt-2 text-xs text-gray-500">{mobileSaleDraft.ci===0?'생산성 반영 대상':'생산성 미반영 요금제'}</p>}
@@ -1984,7 +1984,7 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-semibold">{selected ? '✓ ' : ''}{v.label}</span>
-                        {v.rate > 0 && <span className="text-[10px] text-gray-400">+{won(v.rate)}</span>}
+                        {v.rate > 0 && <span className="text-[10px] text-gray-400">{month>='2026-12'&&mobileSaleDraft.ri>=5?'수수료 미지급':`+${won(v.rate)}`}</span>}
                       </div>
                     </button>
                   );
@@ -2003,7 +2003,7 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
                 </div>}
               </>}
               <div className="text-[10px] text-gray-400 mt-1.5">
-                미유치는 기록용이며 인센티브에는 포함되지 않아요.
+                {month>='2026-12'&&mobileSaleDraft.ri>=5?'HS 개통 외 회선의 VAS는 기록·전략P에만 반영되며 수수료는 지급하지 않아요.':'미유치는 기록용이며 인센티브에는 포함되지 않아요.'}
               </div>
             </div>
 

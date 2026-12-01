@@ -4,6 +4,9 @@ import {resolvePolicyConfigForMonth,policyPeriodFor} from '../src/policyCalendar
 import {specialSalesForDate,calculateMonthlySpecialSale} from '../src/octoberPolicy.js';
 import {bundleAvailableForDate} from '../src/october16Policy.js';
 import {mobileSaleOffsets,estimateMobileSale} from '../src/mobileSaleEstimate.js';
+import {summarizeStrategicProducts} from '../src/strategicPoints.js';
+import {changeStrategicMetric} from '../src/mobileSaleEstimate.js';
+import {calculateMobileSale,createPolicySnapshot} from '../src/policyEngine.js';
 import {dayAfterSaleDeletion} from '../src/saleMutations.js';
 import {companyBundleRevenue} from '../src/companyBundleRevenue.js';
 const built=await build({stdin:{contents:"export {normalizeDay,applyDailyToDraft,computePay,calculateHouseholdRenew} from './src/appShared.jsx';export {defaultConfig} from './src/policyDefaults.js';export {emptyDraft} from './src/viewShared.js';export {calculateHomePolicyFromOrders} from './src/policyEngine.js';",resolveDir:process.cwd()},bundle:true,write:false,platform:'node',format:'cjs',plugins:[{name:'stub',setup(b){b.onResolve({filter:/\/supabase$/},()=>({path:'db',namespace:'stub'}));b.onLoad({filter:/.*/,namespace:'stub'},()=>({contents:'export const supabase={};'}));}}]});const mod={exports:{}};new Function('require','module','exports',built.outputFiles[0].text)(createRequire(import.meta.url),mod,mod.exports);const api=mod.exports;
@@ -25,4 +28,43 @@ test('December unmet activity time subtracts200k from support as well as guarant
  const december=api.computePay(d,'사원','2026-10','2026-12',config);
  assert.equal(december.tenurePay,2100000);assert.equal(december.minimumGuarantee,2100000);assert.equal(december.total,2100000);
  const november=api.computePay(d,'사원','2026-10','2026-11',nov);assert.equal(november.tenurePay,2300000);
+});
+
+
+test('second review: non-HS VAS never pays in December; HS/November preserved and edit/delete reversible',()=>{
+ const meta={ri:5,ci:0,saleDate:'2026-12-01',vasKeys:['vasKyobo','vasVcolorBundle','vasPhonePass'],planDetail:{key:'general_115'}};
+ const row={sale_date:meta.saleDate,source_meta:meta};
+ const raw=summarizeStrategicProducts([row]);const metric={...raw,month};
+ const day=api.normalizeDay();day.matrix[5][0]=1;for(const key of meta.vasKeys)day.groups.vas[key]=1;
+ const draft=api.applyDailyToDraft(api.emptyDraft(),{'01':day},month,config.categoryMap,config.gibyeonColumnMap);draft.homeFlat.smartHome=1;
+ const pay=api.computePay(draft,'기타',null,month,config,0,metric);
+ assert.equal(pay.rawVasPay,40000);assert.equal(pay.nonHsVasDeduction,40000);assert.equal(pay.vasPay,0);
+ const snapshot=createPolicySnapshot({version:config.policyVersion,matrixRates:config.matrix,vasRates:config.vas,bundleRates:config.bundle2nd});
+ assert.equal(calculateMobileSale({...row,source_meta:{...meta,policySnapshot:snapshot}}).paid.vas,0);
+ const hsMetric={...summarizeStrategicProducts([{...row,source_meta:{...meta,ri:1}}]),month};
+ assert.equal(api.computePay(draft,'기타',null,month,config,0,hsMetric).vasPay,40000);
+ assert.equal(api.computePay(draft,'기타',null,'2026-11',nov,0,{...metric,month:'2026-11'}).vasPay,50000);
+ const removed=changeStrategicMetric(metric,meta,-1,month);assert.equal(removed.nonHsVasCounts.vasKyobo,0);
+ const deleted=dayAfterSaleDeletion(day,{source_type:'mobile',source_meta:meta});
+ const gone=api.applyDailyToDraft(api.emptyDraft(),{'01':deleted},month,config.categoryMap,config.gibyeonColumnMap);
+ const gonePay=api.computePay(gone,'기타',null,month,config,0,removed);assert.equal(gonePay.nonHsVasDeduction,0);assert.equal(gonePay.vasPay,0);
+ const before={...summarizeStrategicProducts([]),month};
+ const preview=estimateMobileSale({meta,dayKey:'01',dailyDays:{},draft:api.emptyDraft(),strategicMetric:before,month,config,september:true,employee:{position:'기타'}},api);
+ assert.equal(preview.rows.find(r=>r[0]==='VAS·보험')[1],40000);assert.equal(preview.rows.find(r=>r[0]==='HS 개통 외 VAS 수수료 제외')[1],-40000);
+ assert.deepEqual(summarizeStrategicProducts([{...row,source_meta:{...meta,teamOnly:true}},{...row,source_meta:{...meta,cancelled:true}}]).nonHsVasCounts,{});
+ const already={...metric,nonHsVasAlreadyOffset:15000};draft.specialVasOffset=15000;
+ assert.equal(api.computePay(draft,'기타',null,month,config,0,already).vasPay,0);
+});
+
+test('second review: every mobile plan rate and model additional amount matches the supplied December tables',()=>{
+ assert.deepEqual(config.matrix.slice(0,6),[[50000,40000,20000,0,20000,0],[90000,70000,50000,40000,40000,0],[50000,40000,20000,0,20000,0],[50000,40000,20000,0,20000,0],[25000,20000,10000,0,10000,0],[90000,70000,50000,40000,40000,0]]);
+ const expected=[['S942-256/512',160000,70000],['S947-256/512',100000,0],['S948-256/512',140000,50000],['F776-256',140000,50000],['F776-512',180000,90000],['F971-256',160000,70000],['F971-512',100000,0],['F976-256',140000,50000],['F976-512',180000,90000],['아이폰17',100000,0],['아이폰18류',100000,0],['S741',120000,70000],['A176',50000,0]];
+ for(const [model,mnp,change] of expected)for(const [saleType,want] of [['MNP',mnp],['기기변경',change]])assert.equal(DECEMBER_SPECIAL_SALES.find(p=>p.model===model&&p.saleType===saleType)?.additionalAmount||0,want);
+});
+
+test('second review: all home grade thresholds retain exact voucher deductions across networks and speeds',()=>{
+ for(const [count,gross1g] of [[1,500000],[2,600000],[3,700000],[5,800000],[7,900000],[10,1000000]])for(const [network,speed,gross,voucher] of [['household','1g',gross1g,250000],['household','500',gross1g-100000,130000],['soho','1g',gross1g,60000],['soho','500',gross1g-100000,60000]]){
+  const rows=Array.from({length:count},(_,i)=>orders(network,speed,true,'none',network==='soho'?'premium':'broadcastPass').map(o=>({...o,id:o.id+i,customer_id:'c'+i,customer_name:'C'+i}))).flat();
+  assert.equal(api.calculateHomePolicyFromOrders(rows,config).gradePay,(gross-voucher)*count);
+ }
 });
