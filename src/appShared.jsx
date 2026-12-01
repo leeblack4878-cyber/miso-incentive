@@ -558,7 +558,7 @@ function computePay(draft, position, hireDate, month, config, mobileSpotPay = 0,
   const supportCap = Number(config.tenureCap ?? DEFAULT_ACTIVITY_SUPPORT_MAX);
   // 6개월 미만: 실적 무관 230만원
   // 6~12개월: 건당 20만원 / 12~24개월: 15만원 / 24개월 이상: 10만원, 공통 MAX 230만원
-  const tenurePay = calculateActivitySupport({monthsEmployed:months,activityCount,rate:bucket?.rate,cap:supportCap});
+  const tenurePay = Math.max(0,calculateActivitySupport({monthsEmployed:months,activityCount,rate:bucket?.rate,cap:supportCap})-(isDecemberPolicy(config)&&!draft.activityTimeMet?Number(config.basePenalty||0):0));
 
   // 2ND 성과등급P는 단독/번들 구분 없이 동일하게 인정합니다.
   // 단독은 mobilePoint.secondOnly에 포함되고, 번들은 bundle2nd에 별도 저장되므로
