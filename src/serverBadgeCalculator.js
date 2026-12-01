@@ -29,7 +29,7 @@ export function calculateVerifiedBadges(source,userId,month){
     const draft={...emptyDraft(),...status?.data?.draft,activityTimeMet:status?.activity_time_met??true};
     const dailyDays=Object.fromEntries(Object.entries(daysFor(p.id,source.daily)).map(([d,v])=>[d.slice(8,10),v]));
     const orders=homeOrdersForMonth(source.home_orders.filter(x=>x.user_id===p.id&&!teamRefs.has(String(x.id))),month,'completed');
-    const mergedDraft={...applyDailyToDraft(draft,dailyDays,month,config.categoryMap,config.gibyeonColumnMap),homePolicy:orders.length?calculateHomePolicyFromOrders(orders,config):null};
+    const mergedDraft={...applyDailyToDraft(draft,dailyDays,month,config.categoryMap,config.gibyeonColumnMap),homePolicy:orders.length?calculateHomePolicyFromOrders(orders,config,{month,promotionOrders:source.home_orders.filter(x=>x.user_id===p.id&&!teamRefs.has(String(x.id)))}):null};
     const pay=computePay(mergedDraft,p.position,p.hire_date,month,config,0,null);
     return {id:p.id,branch:p.store_name,draft:mergedDraft,pay,dailyDays};
   });
