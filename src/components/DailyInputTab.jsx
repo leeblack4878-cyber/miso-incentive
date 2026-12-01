@@ -1,3 +1,6 @@
+import {saleDraftKey} from '../saleFormDrafts';
+import useSaleFormDrafts from './useSaleFormDrafts';
+import {searchParentSales} from '../inputChoices';
 import {expenseCategoryOptions} from '../salesExpenseCategories';
 import {policiesForSaleType,secondParentWithPlan,secondSaleTypeChoices} from '../inputChoices';
 import {inDecemberGoodStart} from '../decemberGoodStartPolicy';
@@ -325,7 +328,6 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
     (async()=>{
       const {data}=await supabase.from('spot_policies').select('*').eq('active',true).lte('start_date',saleDate).gte('end_date',saleDate).order('start_date');
       setHomeSpotPolicies(data||[]);
-      setHomeSpotPolicyId('');
     })();
   }, [homeOrderDraft, month, selectedDay]);
 
@@ -341,7 +343,6 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
         .gte('end_date',saleDate)
         .order('start_date');
       setMobileSpotPolicies(data||[]);
-      setMobileSpotPolicyId('');
       if(isConfirmedMonthlyPolicy(month)){
         setSpecialPolicies(specialSalesForDate(saleDate).map(p=>({
           id:p.key,title:`${p.model} · ${p.saleType}`,replacement_amount:p.additionalAmount,
@@ -356,6 +357,30 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
 
 
   const [parentSales,setParentSales]=useState({rows:[],loading:false,error:false});
+
+  const saleDraftScope=saleDraftKey(authUser?.id||loginEmp?.id,currentEmp?.id,`${month}-${selectedDay}`);
+  const formDrafts=useSaleFormDrafts(saleDraftScope,{
+    mobile:mobileSaleDraft&&!editingSale&&!legacyConversion?{mobileSaleDraft,secondParent,planDetail,mobileBaseModel,weekendModelKind,mobileForeigner,simMnpPolicyEligible,mobileDetailsOpen,mobileMoreVasOpen,mobileCustomerName,mobileReminders,mobileVasKeys,mobileStrategicPlan,mobileBundle2ndKeys,mobileBundleSearch,mobileBundleVasMap,mobileBundleSaleTypeMap,mobileUsedMnpBundle,mobileSpotPolicyId,mobileSpotDirectOpen,mobileSpotDirectTitle,mobileSpotDirectAmount,mobileSpotDirectMemo,mobileExpenseOpen,mobileExpenseCategory,mobileExpenseAmount,mobileExpenseMemo,mobileExtraExpenses,mobileSaleKind,mobileSpecialPolicyId,mobileSpecialExceptionAmount,policyEligibilityConfirmed,teamSupportMode,teamSupportStore}:null,
+    home:homeOrderDraft&&!homeOrderDraft.editing&&!legacyConversion?{homeOrderDraft,homeCustomerName,homeNetworkType,homeInternet,homeInternetPlan,homeInternetSpeed,homeMobileSimul,homeMainTv,homeNovemberChecks,homeMainTvPlan,homeSubTv,homeSubTvType,homeSmartHome,homeSmartHomeKind,homeDirectComplete,homeActualCompleteDate,homePlannedDate,homeCareKeys,homeCustomTitle,homeCustomDueDate,homeTargetPlan,homeSpotPolicyId,homeSpotDirectOpen,homeSpotDirectTitle,homeSpotDirectAmount,homeSpotDirectMemo,homeExpenseOpen,homeExpenseCategory,homeExpenseAmount,homeExpenseMemo,homeExtraPromises,homeExtraExpenses,teamSupportMode,teamSupportStore}:null,
+  });
+  const restoreFormDraft=kind=>{
+    if(locked||policyInputBlocked||mobileSaleDraft||homeOrderDraft)return;
+    const data=formDrafts.saved[kind];if(!data)return;
+    const setters=kind==='mobile'?{mobileSaleDraft:setMobileSaleDraft,secondParent:setSecondParent,planDetail:setPlanDetail,mobileBaseModel:setMobileBaseModel,weekendModelKind:setWeekendModelKind,mobileForeigner:setMobileForeigner,simMnpPolicyEligible:setSimMnpPolicyEligible,mobileDetailsOpen:setMobileDetailsOpen,mobileMoreVasOpen:setMobileMoreVasOpen,mobileCustomerName:setMobileCustomerName,mobileReminders:setMobileReminders,mobileVasKeys:setMobileVasKeys,mobileStrategicPlan:setMobileStrategicPlan,mobileBundle2ndKeys:setMobileBundle2ndKeys,mobileBundleSearch:setMobileBundleSearch,mobileBundleVasMap:setMobileBundleVasMap,mobileBundleSaleTypeMap:setMobileBundleSaleTypeMap,mobileUsedMnpBundle:setMobileUsedMnpBundle,mobileSpotPolicyId:setMobileSpotPolicyId,mobileSpotDirectOpen:setMobileSpotDirectOpen,mobileSpotDirectTitle:setMobileSpotDirectTitle,mobileSpotDirectAmount:setMobileSpotDirectAmount,mobileSpotDirectMemo:setMobileSpotDirectMemo,mobileExpenseOpen:setMobileExpenseOpen,mobileExpenseCategory:setMobileExpenseCategory,mobileExpenseAmount:setMobileExpenseAmount,mobileExpenseMemo:setMobileExpenseMemo,mobileExtraExpenses:setMobileExtraExpenses,mobileSaleKind:setMobileSaleKind,mobileSpecialPolicyId:setMobileSpecialPolicyId,mobileSpecialExceptionAmount:setMobileSpecialExceptionAmount,policyEligibilityConfirmed:setPolicyEligibilityConfirmed,teamSupportMode:setTeamSupportMode,teamSupportStore:setTeamSupportStore}:{homeOrderDraft:setHomeOrderDraft,homeCustomerName:setHomeCustomerName,homeNetworkType:setHomeNetworkType,homeInternet:setHomeInternet,homeInternetPlan:setHomeInternetPlan,homeInternetSpeed:setHomeInternetSpeed,homeMobileSimul:setHomeMobileSimul,homeMainTv:setHomeMainTv,homeNovemberChecks:setHomeNovemberChecks,homeMainTvPlan:setHomeMainTvPlan,homeSubTv:setHomeSubTv,homeSubTvType:setHomeSubTvType,homeSmartHome:setHomeSmartHome,homeSmartHomeKind:setHomeSmartHomeKind,homeDirectComplete:setHomeDirectComplete,homeActualCompleteDate:setHomeActualCompleteDate,homePlannedDate:setHomePlannedDate,homeCareKeys:setHomeCareKeys,homeCustomTitle:setHomeCustomTitle,homeCustomDueDate:setHomeCustomDueDate,homeTargetPlan:setHomeTargetPlan,homeSpotPolicyId:setHomeSpotPolicyId,homeSpotDirectOpen:setHomeSpotDirectOpen,homeSpotDirectTitle:setHomeSpotDirectTitle,homeSpotDirectAmount:setHomeSpotDirectAmount,homeSpotDirectMemo:setHomeSpotDirectMemo,homeExpenseOpen:setHomeExpenseOpen,homeExpenseCategory:setHomeExpenseCategory,homeExpenseAmount:setHomeExpenseAmount,homeExpenseMemo:setHomeExpenseMemo,homeExtraPromises:setHomeExtraPromises,homeExtraExpenses:setHomeExtraExpenses,teamSupportMode:setTeamSupportMode,teamSupportStore:setTeamSupportStore};
+    Object.entries(setters).forEach(([field,set])=>{if(Object.hasOwn(data,field))set(data[field]);});
+    setEditingSale(null);setEditingHomeSales([]);setLegacyConversion(null);setEditingCompletedTaskCount(0);
+    setPlanReminderOpen(false);setServiceReminder(null);
+    showAppToast('작성 중 내용을 불러왔어요. 확인 후 등록해주세요.',{tone:'info'});
+  };
+  const previousDraftScope=useRef(saleDraftScope);
+  useEffect(()=>{
+    if(previousDraftScope.current===saleDraftScope)return;
+    previousDraftScope.current=saleDraftScope;
+    setMobileSaleDraft(null);setHomeOrderDraft(null);setEditingSale(null);setEditingHomeSales([]);setLegacyConversion(null);
+    setPlanReminderOpen(false);setServiceReminder(null);
+  },[saleDraftScope]);
+  const [parentSaleQuery,setParentSaleQuery]=useState('');
+  useEffect(()=>{if(!secondOnlyBundle)setParentSaleQuery('');},[secondOnlyBundle]);
   useEffect(()=>{
     if(!secondOnlyBundle||!currentEmp?.id)return;
     let alive=true;const saleDate=`${month}-${selectedDay}`;
@@ -440,6 +465,7 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
 
   const openHomeOrder = (groupKey = null, itemKey = null) => {
     if (locked) return;
+    if(formDrafts.saved.home){restoreFormDraft('home');return;}
     setHomeOrderDraft({ unified:true, label:'홈 실적 입력' });
     setHomeCustomerName('');
     setHomeNetworkType('');
@@ -457,6 +483,7 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
     if(homeOrderSaving)return;
     const hasInput=!!(homeOrderDraft?.editing||homeCustomerName.trim()||homeNetworkType||homeInternet||homeMainTv||homeSubTv||homeSmartHome||homeMobileSimul!=='none'||homePlannedDate||homeCustomTitle.trim()||homeExtraPromises.length||homeExpenseOpen);
     if(hasInput&&!await showAppConfirm({title:'홈 입력을 닫을까요?',message:'아직 등록하지 않은 작성 내용은 사라집니다.',confirmLabel:'작성 내용 버리기',tone:'warning'}))return;
+    if(!homeOrderDraft?.editing&&!legacyConversion)formDrafts.clear('home');
     setHomeOrderDraft(null);setEditingHomeSales([]);setLegacyConversion(null);
     setHomeCustomerName('');setHomeNetworkType('');setHomeInternet(false);setHomeNovemberChecks({});setHomeInternetSpeed('');setHomeInternetPlan('premiumSafe');setHomeMainTv(false);setHomeMainTvPlan('');setHomeSubTv(false);setHomeSubTvType('');setHomeSmartHome(false);setHomeSmartHomeKind('standard');setHomeMobileSimul('none');setHomeDirectComplete(false);setHomeActualCompleteDate('');setHomePlannedDate('');
   };
@@ -614,6 +641,7 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
         p_replace_order_ids:replacedOrderIds,p_daily_record:shouldSaveDaily?workingDay:null,p_work_date:shouldSaveDaily?sourceWorkDate:null
       });
       if(atomicError)throw atomicError;
+      if(atomicResult&&Number(atomicResult.sale_count)>0&&!homeOrderDraft?.editing&&!legacyConversion)formDrafts.clear('home');
       if(Number(atomicResult?.order_count)!==products.length||Number(atomicResult?.sale_count)!==products.length)throw new Error('홈 저장 결과를 확인하지 못했어요.');
       if(shouldSaveDaily){setDay(normalizeDay(workingDay));setSaveState('saved');}
       if(activeTeamSupport)await onTeamCreditSaved?.();
@@ -1103,6 +1131,7 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
   };
 
   const addOne = (ri=null,ci=null) => {
+    if(!locked&&formDrafts.saved.mobile){restoreFormDraft('mobile');return;}
     setMobileSaleKind('normal');
     if(locked)return;
     setPlanReminderOpen(false);
@@ -1256,6 +1285,7 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
       const spot=editingSale?null:mobileSpotPolicyId?{policy_id:mobileSpotPolicyId}:!isConfirmedMonthlyPolicy(month)&&mobileSpotDirectOpen&&mobileSpotDirectTitle.trim()&&Number(mobileSpotDirectAmount)>0?{direct_title:mobileSpotDirectTitle.trim(),direct_amount:Number(mobileSpotDirectAmount),direct_memo:mobileSpotDirectMemo.trim()||null}:null;
       const credit=activeTeamSupport?{credited_store:teamSupportStore,metrics:mobileTeamCreditMetrics({ri:meta.ri,ci:meta.ci,...feedbackMeta}),note:`${loginEmp?.name||'담당'} 지원 판매`}:null;
       const result=await saveSaleAtomic(supabase,{userId:currentEmp.id,saleId,customerName:customer,saleDate,sourceType:editingSale?.source_type||'mobile',metricLabel:mobileSaleDraft.label,meta,tasks,expenses,spot,credit,expectedDay:daily?.data??null,nextDay:next,editingSale});
+      if(!editingSale&&!legacyConversion)formDrafts.clear('mobile');
       if(result.daily_data)setDay(normalizeDay(result.daily_data));
       setSaveState('saved');
       if(editingSale){showAppToast('판매건과 고객 약속을 수정했어요.');}
@@ -1758,6 +1788,8 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
         </div>
       )}
 
+      {!mobileSaleDraft&&!homeOrderDraft&&!locked&&!policyInputBlocked&&Object.keys(formDrafts.saved).length>0&&<section aria-label="작성 중 판매 임시보관" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs"><b>작성 중인 판매가 있어요</b><p className="mt-1 text-gray-600">이 탭에 24시간 임시보관합니다. 불러온 뒤 등록해야 실적에 반영돼요. 기존 판매 수정 내용은 임시보관하지 않아요.</p>{['mobile','home'].filter(kind=>formDrafts.saved[kind]).map(kind=><div key={kind} className="mt-2 flex flex-wrap gap-2"><button type="button" onClick={()=>restoreFormDraft(kind)} className="rounded-lg bg-white border px-3 py-2 font-bold">{kind==='mobile'?'모바일':'홈'} 작성 이어하기</button><button type="button" onClick={()=>formDrafts.clear(kind)} className="rounded-lg px-3 py-2 text-gray-500">{kind==='mobile'?'모바일':'홈'} 임시내용 삭제</button></div>)}</section>}
+
       {mobileSaleDraft && (
         <div role="dialog" aria-label="모바일 실적 입력" className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
           <div className="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl max-h-[90vh] overflow-y-auto">
@@ -1838,7 +1870,7 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
                     </>
                   ) : (
                     <div className="mt-2 rounded-lg bg-white px-3 py-3 text-[11px] text-gray-500">
-                      현재 적용 가능한 정책이 없어요.<br/>
+                      선택한 가입구분에 적용 가능한 정책이 없어요.<br/>
                       관리자에게 특판·지인판매 정책 등록을 요청해주세요.
                     </div>
                   )}
@@ -1901,6 +1933,7 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
             </div>}
             {secondOnlyBundle&&<div className="mt-3 rounded-xl bg-brand-50 p-3 space-y-3">
               <div className="text-xs font-semibold text-brand-700">모단말 정보 · 2ND 판매일에 2ND만 반영</div>
+              <label className="block text-xs text-gray-600">모단말 판매 고객 검색<input aria-label="모단말 판매 고객 검색" value={parentSaleQuery} onChange={e=>setParentSaleQuery(e.target.value)} placeholder="고객명 검색" className="mt-1 w-full rounded-lg border p-2.5 bg-white"/></label>
               <label className="block text-xs text-gray-600">기존 휴대폰 판매
                 <select aria-label="기존 휴대폰 판매" value={secondParent.sourceSaleId||''} disabled={parentSales.loading} onChange={e=>{
                   const row=parentSales.rows.find(x=>x.id===e.target.value);
@@ -1911,7 +1944,7 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
                   setMobileBundle2ndKeys([]);setMobileBundleVasMap({});setMobileBundleSaleTypeMap({});
                 }} className="mt-1 w-full min-w-0 rounded-lg border p-2.5 bg-white">
                   <option value="">{parentSales.loading?'불러오는 중…':'직접 입력'}</option>
-                  {parentSales.rows.map((row,index)=><option key={row.id} value={row.id}>{row.sale_date} · {row.customers?.customer_name||'고객명 없음'} · {index+1}</option>)}
+                  {searchParentSales(parentSales.rows,parentSaleQuery,secondParent.sourceSaleId).map((row,index)=><option key={row.id} value={row.id}>{row.sale_date} · {row.customers?.customer_name||'고객명 없음'} · {index+1}</option>)}
                 </select>
               </label>
               {parentSales.error&&<p role="alert" className="text-xs text-red-600">기존 판매를 불러오지 못했어요. 모단말 정보를 직접 입력할 수 있어요.</p>}
@@ -1935,7 +1968,7 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
                   <option value="" disabled>선택해주세요</option>{SEPTEMBER_MATRIX_COLUMNS.map((label,ci)=><option key={ci} value={ci}>{label}</option>)}
                 </select>
               </label>) : (<div className="text-xs text-brand-700" aria-label="모단말 지급 기준">적용 구간 · {Number.isInteger(secondParent.ci)?SEPTEMBER_MATRIX_COLUMNS[secondParent.ci]:'실제 요금제를 선택하면 자동 적용'}</div>)}
-              <MobilePlanFields prefix="모단말 " value={secondParent.planDetail} onChange={value=>setSecondParent(v=>month>='2026-12'?secondParentWithPlan(v,value):({...v,planDetail:value}))}/>
+              <MobilePlanFields prefix="모단말 " derivesTier={month>='2026-12'} value={secondParent.planDetail} onChange={value=>setSecondParent(v=>month>='2026-12'?secondParentWithPlan(v,value):({...v,planDetail:value}))}/>
             </div>}
             {!secondOnlyBundle&&mobileSaleDraft.ri!==7&&<>
             {Number.isInteger(mobileSaleDraft.ri)&&mobileSaleDraft.ri!==7&&<MobilePlanFields value={planDetail} automatic={month>='2026-10'} onChange={value=>{
@@ -2205,7 +2238,7 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
                 </>}
               </div>}
               <div className="grid grid-cols-2 gap-2">
-                <button onClick={()=>{setMobileSaleDraft(null);setEditingSale(null);setEditingCompletedTaskCount(0)}} disabled={mobileSaleSaving}
+                <button onClick={()=>{if(!editingSale&&!legacyConversion)formDrafts.clear('mobile');setMobileSaleDraft(null);setEditingSale(null);setEditingCompletedTaskCount(0)}} disabled={mobileSaleSaving}
                   className="py-2.5 rounded-xl bg-gray-100 text-gray-500 text-sm font-semibold">취소</button>
                 <button onClick={submitMobileSale} disabled={mobileSaleSaving||!mobileCustomerName.trim()||!mobileSaleKind||!Number.isInteger(mobileSaleDraft.ri)||!Number.isInteger(mobileSaleDraft.ci)}
                   className="py-2.5 rounded-xl bg-brand-600 text-white text-sm font-bold disabled:opacity-50">
@@ -2241,7 +2274,7 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
             </label>
             <div className="grid grid-cols-2 gap-2">
               {HOME_NETWORK_TYPES.map(n=>(
-                <button key={n.key} type="button" onClick={()=>{setHomeNetworkType(n.key);setHomeMainTvPlan('')}}
+                <button key={n.key} type="button" onClick={()=>{if(homeNetworkType===n.key)return;setHomeNetworkType(n.key);setHomeMainTvPlan('');if(n.key!=='household'&&homeMobileSimul==='usedMnp')setHomeMobileSimul('none')}}
                   className={`py-3 rounded-xl border text-sm font-bold ${
                     homeNetworkType===n.key
                       ? 'bg-brand-50 border-brand-300 text-brand-700'
@@ -2287,7 +2320,7 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
             <div className="mt-4 rounded-xl border border-gray-100 p-3">
               <div className="text-xs font-semibold text-gray-700 mb-2">4. 모바일 동시판매 <span className="font-normal text-gray-400">· 해당 시 선택</span></div>
               <div className="grid grid-cols-1 gap-2">
-                {[['none','없음'],['newChange','신규/기변 동시판매'],['mnp','MNP 동시판매'],['usedMnp','중고 MNP 동시판매']].map(([k,l])=><button key={k} type="button" onClick={()=>{if(k==='usedMnp'&&homeNetworkType!=='household')return showAppToast('중고 MNP 동시판매는 가정망에서만 적용할 수 있어요.',{tone:'info'});setHomeMobileSimul(k)}} className={`py-2.5 px-3 rounded-xl border text-left text-xs font-semibold ${homeMobileSimul===k?'bg-brand-50 border-brand-300 text-brand-700':'bg-white border-gray-200 text-gray-500'}`}>{homeMobileSimul===k?'✓ ':''}{l}</button>)}
+                {[['none','없음'],['newChange','신규/기변 동시판매'],['mnp','MNP 동시판매'],['usedMnp','중고 MNP 동시판매']].filter(([key])=>key!=='usedMnp'||homeNetworkType==='household').map(([k,l])=><button key={k} type="button" onClick={()=>{if(k==='usedMnp'&&homeNetworkType!=='household')return showAppToast('중고 MNP 동시판매는 가정망에서만 적용할 수 있어요.',{tone:'info'});setHomeMobileSimul(k)}} className={`py-2.5 px-3 rounded-xl border text-left text-xs font-semibold ${homeMobileSimul===k?'bg-brand-50 border-brand-300 text-brand-700':'bg-white border-gray-200 text-gray-500'}`}>{homeMobileSimul===k?'✓ ':''}{l}</button>)}
               </div>
               {homeMobileSimul==='usedMnp'&&<div className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-[10px] text-amber-700">✓ 중고 MNP 85군↑ 선약 동시판매 · 가정망에서만 적용</div>}
             </div>

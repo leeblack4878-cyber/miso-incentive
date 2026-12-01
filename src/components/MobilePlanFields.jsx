@@ -1,6 +1,6 @@
 import React from 'react';
 import {MOBILE_PLAN_TYPES,MOBILE_PLANS} from '../mobilePlans';
-export default function MobilePlanFields({value,onChange,prefix='',required=false,automatic=false}){
+export default function MobilePlanFields({value,onChange,prefix='',required=false,automatic=false,derivesTier=false}){
  const type=value?.type||'';
  return <fieldset className="mt-3 rounded-xl border border-gray-100 bg-gray-50 p-3 min-w-0">
   <legend className="px-1 text-xs font-semibold text-gray-600">{automatic?'고객유형':`${prefix}실제 요금제`}{required?' *':''}</legend>
@@ -17,6 +17,6 @@ export default function MobilePlanFields({value,onChange,prefix='',required=fals
     <option value="">{type?'선택해주세요':'유형을 먼저 선택해주세요'}</option>{MOBILE_PLANS.filter(p=>p.type===type).map(plan=><option key={plan.key} value={plan.key}>{plan.label}</option>)}
    </select>
   </label>
-  <p className="mt-2 text-[10px] leading-relaxed text-gray-500">{automatic?'선택한 요금제와 판매 정책으로 급여를 자동 계산해요.':'집계용 정보예요. 수수료는 선택한 지급 기준 구간을 적용해요.'}</p>
+  <p className="mt-2 text-[10px] leading-relaxed text-gray-500">{derivesTier?'선택한 모단말 요금제로 2ND 지급 기준 구간을 자동 적용해요.':automatic?'선택한 요금제와 판매 정책으로 급여를 자동 계산해요.':'집계용 정보예요. 수수료는 선택한 지급 기준 구간을 적용해요.'}</p>
  </fieldset>;
 }
