@@ -1,6 +1,7 @@
 // Curated from confirmed policy code, dated notices and owner corrections.
 // Append a record with each policy release; this is not an automatic chat import.
 export const POLICY_CHANGE_HISTORY = [
+ {id:'2026-12-home-plan-default',month:'2026-12',date:'2026-12-01',effective:'홈 입력 화면 기본 선택',title:'홈 인터넷 요금제 입력 간소화',changes:['미확인 선택지를 제거하고 프리미엄 안심 보상을 기본 선택.','다른 요금제만 변경해 입력.'],details:['기존 원본 일괄보정 없음.지급 조건·단가·계산 구간 유지.']},
  {id:'2026-12-home-good-start',month:'2026-12',date:'2026-12-01',effective:'12/1~10 청약·12월 설치 완료',title:'12월 홈 굿스타트',changes:['안심 보상500MB↑+메인TV(가정망 방송패스·소호 프리미엄).','개인1/2/3/4건↑ 달성 시 전 건에 건당5/10/15/20만원.'],details:['4건80만원·5건100만원.취소·삭제·수정 시 구간 재계산.','원본 미확인은 확인대기.페이백·OB콜·버디5 이번 추가 제외.']},
  {id:'2026-12-employee-review',month:'2026-12',date:'2026-12-01',effective:'2026년12월1일부터',title:'12월 정책 재검토·HS 전용 VAS 지급 보완',changes:['비HS 메인회선 VAS 수수료가 포함될 수 있던 계산을 HS 개통만 지급하도록 보완.','외국인MNP 추가금 종료와 입력화면 일치.'],details:['가입기록·전략P·HS 지급액 및11월이전 보존.원본·확정급여 일괄수정 없음.','기존12월 판매는 원본을 읽어 조회금액 재계산.']},
  {id:'2026-12-employee',month:'2026-12',date:'2026-12-01',effective:'12월1일~별도공지',title:'12월 직원 지급정책',changes:['전략P200%미만HS·SIM건당2만원차감,모델추가금홈무성과/전략미달50%.','교보·V컬러링패키지1.5만,2ND L50520만·L345/L35513만.','홈MNP동시20만·1G단독15만·TV미준수20만,기존상품권차감유지.','익시오/U+ONE각90%미만미이행건당3만원씩회사확인차감.'],details:['11월이전·원본·확정급여보존.동일건두항목모두해당하면각각차감.','재약정/소노/업셀기존단가유지,12월키분리.']},
