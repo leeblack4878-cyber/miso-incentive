@@ -11,7 +11,7 @@ const config={mobilePointItems:[],kpiItems:[],categoryMap:[],gibyeonColumnMap:[]
 function Harness(){
  const [saved,setSaved]=useState(null);
  return <main className="p-3"><Suspense fallback={<p>불러오는 중</p>}>
- {location.search.includes('permissions')?<Permissions employees={[{id:'fixture-employee',name:'권한화면 긴이름검증',branch:'대야동_롯데마트점',position:'사원',role:'employee'}]}/>:<Rates config={config} persistConfig={setSaved}/>}
+ {location.search.includes('permissions')?<Permissions employees={[{id:'fixture-employee',name:'권한화면 긴이름검증',branch:'대야동_롯데마트점',position:'사원',role:'employee'}]}/>:<Rates config={config} persistConfig={setSaved} readOnly={location.search.includes('readonly')} month="2026-12"/>}
  </Suspense>{saved&&<output data-testid="saved-config">{JSON.stringify(saved)}</output>}</main>;
 }
 createRoot(document.getElementById('root')).render(<Harness/>);

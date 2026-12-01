@@ -1367,7 +1367,7 @@ export default function App({ authUser, authProfile, onSignOut }) {
   useEffect(()=>{
     let alive=true;if(month<'2026-12'||!authUser?.id)return;
     const ids=employees.map(e=>e.id);if(!ids.length)return;
-    supabase.from('employee_quality_reviews').select('month,user_id,aixio_rate,aixio_inactive_count,uplus_login_rate,uplus_unlogged_count').eq('month',month).in('user_id',ids).then(({data,error})=>{
+    supabase.from('employee_quality_reviews_effective').select('month,user_id,store_name,aixio_rate,aixio_inactive_count,uplus_login_rate,uplus_unlogged_count').eq('month',month).in('user_id',ids).then(({data,error})=>{
       if(!alive)return;if(error){setDbError(`직원 정책 차감 조회 실패: ${friendlyError(error)}`);return;}
       setEmployeeQualityMap(Object.fromEntries((data||[]).map(r=>[`${r.month}:${r.user_id}`,r])));
     }).catch(error=>{if(alive)setDbError(`직원 정책 차감 조회 실패: ${friendlyError(error)}`)});
@@ -5611,7 +5611,7 @@ function AdminView({ adminTab, setAdminTab, months, month, setMonth, rows, ranki
       )}
 
       {adminTab === 'rates' && isFullAdmin && (
-        <React.Suspense fallback={<DeferredAdminPanelFallback label="지급 기준"/>}><RatesManager config={config} persistConfig={persistConfig} /></React.Suspense>
+        <React.Suspense fallback={<DeferredAdminPanelFallback label="지급 기준"/>}><RatesManager config={config} persistConfig={persistConfig} readOnly={isPolicyConfigReadOnly(month)} month={month} /></React.Suspense>
       )}
 
       {adminTab === 'permissions' && canManagePermissions && (

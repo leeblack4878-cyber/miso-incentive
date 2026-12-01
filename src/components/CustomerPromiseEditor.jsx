@@ -4,7 +4,7 @@ import {USED_PHONE_METHODS,usedPhoneMeta,usedPhoneBalance} from '../customerProm
 const kinds=[['usedPhone','중고폰 관리'],['offer','오퍼'],['affiliateCard','제휴카드'],['case','케이스'],['custom','기타']];
 const inputClass='mt-1 w-full min-w-0 rounded-xl border border-gray-200 px-3 py-2.5 text-sm';
 export default function CustomerPromiseEditor({customer,task,today,onSave,onClose,contextLabel}) {
- const [type,setType]=useState(task?.task_type||'usedPhone');
+ const [type,setType]=useState(task?.task_type||'');
  const [title,setTitle]=useState(task?.title||'');
  const [date,setDate]=useState(task?.due_date||today);
  const [note,setNote]=useState(task?.note||'');
@@ -17,6 +17,7 @@ export default function CustomerPromiseEditor({customer,task,today,onSave,onClos
  const save=async(complete)=>{
   if(busy.current)return;setError('');
   try{
+   if(!type)throw new Error('약속 종류를 선택해주세요.');
    if(!date)throw new Error('예정일을 선택해주세요.');
    if(type==='custom'&&!title.trim())throw new Error('약속 내용을 입력해주세요.');
    let savedMeta=meta;
@@ -34,6 +35,8 @@ export default function CustomerPromiseEditor({customer,task,today,onSave,onClos
  <h2 className="text-lg font-bold">{customer?.customer_name||'고객'} · {task?'약속 수정':'약속 추가'}</h2>
  {contextLabel&&<div className="mt-2 text-xs text-gray-500 break-words">{contextLabel}</div>}
  {!task&&<div className="flex flex-wrap gap-2 mt-4">{kinds.map(([key,label])=><button type="button" key={key} onClick={()=>{setType(key);setMeta({});}} className={`px-3 py-2 rounded-xl text-xs ${type===key?'bg-brand-600 text-white':'bg-gray-100 text-gray-600'}`}>{label}</button>)}</div>}
+ {!type&&<p className="mt-4 text-sm text-gray-500">먼저 약속 종류를 선택해주세요.</p>}
+ {type&&<>
  <label className="block text-xs mt-4">약속 내용<input className={inputClass} value={title} onChange={e=>setTitle(e.target.value)} placeholder={kinds.find(k=>k[0]===type)?.[1]||'약속 내용'}/></label>
  <label className="block text-xs mt-3">예정일<input type="date" className={inputClass} value={date} onChange={e=>setDate(e.target.value)}/></label>
  {type==='usedPhone'&&<div className="mt-4 space-y-3">
@@ -57,7 +60,8 @@ export default function CustomerPromiseEditor({customer,task,today,onSave,onClos
  </div>}
  {type==='affiliateCard'&&<div className="mt-3"><label className="text-xs">카드사<select className={inputClass} value={meta.card_name||''} onChange={e=>update({card_name:e.target.value})}><option value="">선택해주세요</option>{AFFILIATE_CARD_NAMES.map(n=><option key={n}>{n}</option>)}</select></label><label className="flex gap-2 mt-3 text-xs"><input type="checkbox" checked={!!meta.approval_required} onChange={e=>update({approval_required:e.target.checked})}/>카드 수령 후 별도 승인 필요</label></div>}
  <label className="block text-xs mt-3">메모<input className={inputClass} value={note} onChange={e=>setNote(e.target.value)}/></label>
+ </>}
  {error&&<div role="alert" className="text-xs text-red-600 mt-3">{error}</div>}
- <div className="flex flex-wrap gap-2 mt-5"><button disabled={saving} onClick={onClose} className="flex-1 py-3 rounded-xl bg-gray-100 text-sm">취소</button><button disabled={saving} onClick={()=>save(false)} className="flex-1 py-3 rounded-xl bg-brand-600 text-white text-sm font-bold">저장</button>{type==='usedPhone'&&task?.status!=='completed'&&<button disabled={saving} onClick={()=>save(true)} className="w-full py-3 rounded-xl bg-emerald-600 text-white text-sm font-bold">저장 후 처리완료</button>}</div>
+ <div className="flex flex-wrap gap-2 mt-5"><button disabled={saving} onClick={onClose} className="flex-1 py-3 rounded-xl bg-gray-100 text-sm">취소</button><button disabled={saving||!type} onClick={()=>save(false)} className="flex-1 py-3 rounded-xl bg-brand-600 text-white text-sm font-bold">저장</button>{type==='usedPhone'&&task?.status!=='completed'&&<button disabled={saving} onClick={()=>save(true)} className="w-full py-3 rounded-xl bg-emerald-600 text-white text-sm font-bold">저장 후 처리완료</button>}</div>
  </div></div>;
 }

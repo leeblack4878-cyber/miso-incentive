@@ -412,7 +412,7 @@ test('판매 완료 카드에 성과P 전략P 생산성 증가분을 함께 표�
 
 test('모바일 입력은 최근 조합 없이 단계형 추가항목·계산근거·완전한 실행취소를 제공한다', async () => {
   const source = await readAppSource();
-  assert.match(source, /const \[mobileSaleKind,setMobileSaleKind\]=useState\('\'\)/);
+  assert.match(source, /const \[mobileSaleKind,setMobileSaleKind\]=useState\('normal'\)/);
   assert.match(source, /const addOne = \(ri=null,ci=null\)/);
   assert.match(source, /if\(!mobileSaleDraft\|\|!mobileSaleKind\|\|!Number\.isInteger\(mobileSaleDraft\.ri\)/);
   assert.doesNotMatch(source, /miso_recent_mobile_combos_v1/);
