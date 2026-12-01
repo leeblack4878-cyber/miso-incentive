@@ -1,3 +1,4 @@
+import EmployeeQualityReviewPanel from './components/EmployeeQualityReviewPanel';
 import {novemberWeekendHome} from './novemberWeekendPolicy';
 import AdminBottomNavigation from './components/AdminBottomNavigation';
 import {mobilePlanLabel} from './mobilePlans';
@@ -1359,6 +1360,19 @@ export default function App({ authUser, authProfile, onSignOut }) {
     return()=>{alive=false};
   },[month,authUser?.id,dailyRecords,homePolicyMap,teamSalesCredits]);
 
+  const [employeeQualityMap,setEmployeeQualityMap]=useState({});
+  const [qualityReviewRevision,setQualityReviewRevision]=useState(0);
+  useEffect(()=>{const refresh=()=>setQualityReviewRevision(v=>v+1);window.addEventListener('quality-review-changed',refresh);return()=>window.removeEventListener('quality-review-changed',refresh)},[]);
+  useEffect(()=>{
+    let alive=true;if(month<'2026-12'||!authUser?.id)return;
+    const ids=employees.map(e=>e.id);if(!ids.length)return;
+    supabase.from('employee_quality_reviews').select('month,user_id,aixio_rate,aixio_inactive_count,uplus_login_rate,uplus_unlogged_count').eq('month',month).in('user_id',ids).then(({data,error})=>{
+      if(!alive)return;if(error){setDbError(`직원 정책 차감 조회 실패: ${friendlyError(error)}`);return;}
+      setEmployeeQualityMap(Object.fromEntries((data||[]).map(r=>[`${r.month}:${r.user_id}`,r])));
+    }).catch(error=>{if(alive)setDbError(`직원 정책 차감 조회 실패: ${friendlyError(error)}`)});
+    return()=>{alive=false};
+  },[month,employees.map(e=>e.id).join('|'),authUser?.id,qualityReviewRevision]);
+
   const effectiveDailyRecords=useMemo(()=>Object.fromEntries(employees.map(e=>[
     e.id,applyCancelledLegacyHomeAdjustments(dailyRecords[e.id],cancelledLegacyHomeMap[e.id])
   ])),[employees,dailyRecords,cancelledLegacyHomeMap]);
@@ -1367,7 +1381,7 @@ export default function App({ authUser, authProfile, onSignOut }) {
     const rec = monthRecords[e.id] || { draft: emptyDraft(), status: 'none' };
     const mergedBase = applyDailyToDraft(rec.draft, effectiveDailyRecords[e.id], month, config.categoryMap, config.gibyeonColumnMap);
     const mergedDraft = {...mergedBase,homePolicy:homePolicyMap[e.id]||null,weekendHomeMetric:homeWeekendMetricMap[e.id]||null,chuseokPolicy:chuseokMap[e.id]||null};
-    const pay = computePay(mergedDraft, e.position, e.hireDate, month, config, approvedMobileSpotMap[e.id]||0, strategicMetricMap[e.id]);
+    const pay = computePay({...mergedDraft,employeeQualityReview:employeeQualityMap[`${month}:${e.id}`]}, e.position, e.hireDate, month, config, approvedMobileSpotMap[e.id]||0, strategicMetricMap[e.id]);
     const shadow=shadowLedgerMap[e.id]||{totalSales:0,snapshotSales:0,missingSnapshots:0,shadowMobilePay:0};
     const existingMobilePay=Number(pay.mobilePlanPay||0)+Number(pay.bundle2ndPay||0)+Number(pay.vasPay||0);
     const comparable=shadow.totalSales>0&&shadow.missingSnapshots===0;
@@ -1416,7 +1430,7 @@ export default function App({ authUser, authProfile, onSignOut }) {
 
   const myMergedBase = applyDailyToDraft(draft, effectiveDailyRecords[empId], month, config.categoryMap, config.gibyeonColumnMap);
   const myMergedDraft = {...myMergedBase,homePolicy:homePolicyMap[empId]||null,weekendHomeMetric:homeWeekendMetricMap[empId]||null,chuseokPolicy:chuseokMap[empId]||null};
-  const myPay = computePay(myMergedDraft, currentEmp?.position || '사원', currentEmp?.hireDate, month, config, approvedMobileSpotMap[empId]||0, strategicMetricMap[empId]);
+  const myPay = computePay({...myMergedDraft,employeeQualityReview:employeeQualityMap[`${month}:${empId}`]}, currentEmp?.position || '사원', currentEmp?.hireDate, month, config, approvedMobileSpotMap[empId]||0, strategicMetricMap[empId]);
   const teamCreditDaysByStore=(teamSalesCredits||[]).reduce((map,credit)=>{
     if(credit.source_type==='home'&&!credit.is_completed)return map;
     const store=credit.credited_store,dayKey=String(credit.sale_date||'').slice(8,10);
@@ -3752,7 +3766,7 @@ function EmployeeView({ tab, setTab, months, month, setMonth, draft, setDraft, c
             </button>
             {historyOpen.mobile&&<div className="bg-gray-50/70 px-4 py-2 divide-y divide-gray-100">
               {Number(pay.mobilePlanPay||0)!==0&&<RowKV label="└ 요금제 유치 수수료" value={won(pay.mobilePlanPay)} />}
-              {Number(pay.strategicAdjustment||0)!==0&&<RowKV label={pay.strategicAdjustment>0?'└ 전략P 200% 이상 보너스':`└ 전략P ${month>='2026-10'?'170':'160'}% 미만 디메리트`} value={won(pay.strategicAdjustment)} />}
+              {Number(pay.strategicAdjustment||0)!==0&&<RowKV label={pay.strategicAdjustment>0?'└ 전략P 200% 이상 보너스':`└ 전략P ${month>='2026-12'?'200':month>='2026-10'?'170':'160'}% 미만 디메리트`} value={won(pay.strategicAdjustment)} />}
               {Number(pay.plan115Missing||0)>0&&<div className="px-4 py-2 text-xs text-amber-700">115·130군 비중 판정 대기: 고객유형·세부 요금제 확인이 필요한 HS {pay.plan115Missing}건</div>}
               {Number(pay.plan115Bonus||0)!==0&&<RowKV label="└ 일반 115·130군 비중 70% 보너스" value={won(pay.plan115Bonus)} />}
               {Number(pay.mnpBundlePay||0)!==0&&<RowKV label="└ 중고 MNP 결합 수수료" value={won(pay.mnpBundlePay)} />}
@@ -3802,6 +3816,7 @@ function EmployeeView({ tab, setTab, months, month, setMonth, draft, setDraft, c
               {Number(pay.renewPay||0)!==0&&<RowKV label="└ 인터넷 재약정" value={won(pay.renewPay)} />}
             </div>}
 
+            {month>='2026-12'&&<div className="px-4 py-3 text-xs"><div className="font-bold">활성화·로그인 정책 차감 {won(pay.qualityDeduction?.amount||0)}</div>{pay.qualityDeduction?.pending&&<div className="text-amber-700 mt-1">회사 확인 전 · 추가 차감액은 확인 후 반영됩니다.</div>}{pay.qualityDeduction?.items?.map(x=><div key={x.label} className="mt-1">{x.label} {x.count}건 · −{won(x.amount)}</div>)}</div>}
             <RowKV label="소노" value={won(pay.sonoPay)} />
             <RowKV label="맞춤제안" value={won(Number(pay.tailoredBonus||0)+Number(pay.tailoredAmountBonus||0))} />
             <RowKV label="우리매장 등록 수수료" value={won(pay.custRegBonus)} />
@@ -4811,7 +4826,7 @@ function SettlementReview({ month, rows, employees, config, authUserId }) {
       const rowsCsv=[['구분','기준월','일자','매장','직원','대분류','세부항목','세부구분','건수/값','적용금액','지급반영','비고']];
       (rows||[]).forEach(r=>{
         const spot=spotMap[r.id]||0,expense=expenseMap[r.id]||0,net=r.pay.total+spot-expense;
-        const parts=[['보장/기본',r.pay.guaranteedComponent],['홈 그레이드',r.pay.homeGradePay],['홈 정액',r.pay.homeFlatPay],['홈 부가',r.pay.homeAddonPay],['재약정',r.pay.renewPay],['VAS',r.pay.vasPay],['MNP번들',r.pay.mnpBundlePay],['소노',r.pay.sonoPay],['고객등록 보너스',r.pay.custRegBonus],['맞춤제안 보너스',r.pay.tailoredBonus],['맞춤제안 금액',r.pay.tailoredAmountBonus],['승인 스팟',spot],['영업비용 차감',-expense]];
+        const parts=[['보장/기본',r.pay.guaranteedComponent],['홈 그레이드',r.pay.homeGradePay],['홈 정액',r.pay.homeFlatPay],['홈 부가',r.pay.homeAddonPay],['재약정',r.pay.renewPay],['VAS',r.pay.vasPay],['MNP번들',r.pay.mnpBundlePay],['소노',r.pay.sonoPay],['고객등록 보너스',r.pay.custRegBonus],['맞춤제안 보너스',r.pay.tailoredBonus],['맞춤제안 금액',r.pay.tailoredAmountBonus],['승인 스팟',spot],['영업비용 차감',-expense],['활성화·로그인 차감',-Number(r.pay.qualityDeduction?.amount||0)]];
         parts.filter(([,v])=>Number(v||0)!==0).forEach(([label,v])=>rowsCsv.push(['정산요약',month,'',r.branch,r.name,'지급구성',label,'',1,v,'반영','']));
         rowsCsv.push(['정산합계',month,'',r.branch,r.name,'최종지급액','', '',1,net,'실지급 검토',`기본계산 ${r.pay.total} + 스팟 ${spot} - 비용 ${expense}`]);
       });
@@ -5580,7 +5595,7 @@ function AdminView({ adminTab, setAdminTab, months, month, setMonth, rows, ranki
       {adminTab === 'storeGoals' && <StoreGoalAdmin month={month} employees={employees} rows={rows} isFullAdmin={isFullAdmin} authUserId={authUserId} />}
       {adminTab === 'spot' && canViewDailyBriefing && <SpotAdmin authUserId={authUserId} isFullAdmin={isFullAdmin} month={month} />}
       {adminTab === 'headOfficeData' && isFullAdmin && <HeadOfficeDataPanel month={month} employees={employees} rows={rows} config={config} authUserId={authUserId} />}
-      {adminTab === 'settlement' && isFullAdmin && <SettlementReview month={month} rows={rows} employees={employees} config={config} authUserId={authUserId} />}
+      {adminTab === 'settlement' && isFullAdmin && <>{month>='2026-12'&&<EmployeeQualityReviewPanel month={month} employees={employees}/>}<SettlementReview month={month} rows={rows} employees={employees} config={config} authUserId={authUserId} /></>}
       {adminTab === 'calculationAudit' && isFullAdmin && <CalculationAuditPanel month={month} rows={rows} />}
       {adminTab === 'history' && <HistoryTab employees={employees} month={month} config={config} />}
       {adminTab === 'hqStructure' && canViewHqStructure && <React.Suspense fallback={<DeferredAdminPanelFallback label="본사 구조정책"/>}><HqStructurePolicyView month={month} employeeIds={(rankingRows||rows).map(row=>row.id)} authUserId={authUserId} stores={stores} payrollRows={rankingRows||rows} payrollError={payrollError} /></React.Suspense>}

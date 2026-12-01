@@ -1,3 +1,4 @@
+import {DECEMBER_POLICY_VERSION,DECEMBER_START,decemberConfig} from './decemberPolicy.js';
 import {NOVEMBER_POLICY_VERSION,NOVEMBER_START,novemberConfig} from './novemberPolicy.js';
 import { OCTOBER_POLICY_VERSION, OCTOBER_POLICY_MONTH, octoberConfig } from './octoberPolicy.js';
 import { CURRENT_POLICY_VERSION } from './policyEngine.js';
@@ -37,6 +38,7 @@ export const BUILTIN_POLICY_PERIODS = Object.freeze([
   }),
   Object.freeze({version:OCTOBER_POLICY_VERSION,effectiveFrom:`${OCTOBER_POLICY_MONTH}-01`,strategy:'october-v1',baseVersion:CURRENT_POLICY_VERSION}),
   Object.freeze({version:NOVEMBER_POLICY_VERSION,effectiveFrom:NOVEMBER_START,strategy:'november-v1',baseVersion:CURRENT_POLICY_VERSION}),
+  Object.freeze({version:DECEMBER_POLICY_VERSION,effectiveFrom:DECEMBER_START,strategy:'december-v1',baseVersion:CURRENT_POLICY_VERSION}),
 ]);
 
 function normalizedDate(value = '') {
@@ -58,7 +60,7 @@ export function isSeptemberPolicyActive(value = '') {
 }
 
 export function isConfirmedMonthlyPolicy(value='') {
-  return [SEPTEMBER_POLICY_VERSION,OCTOBER_POLICY_VERSION,NOVEMBER_POLICY_VERSION].includes(policyPeriodFor(value).version);
+  return [SEPTEMBER_POLICY_VERSION,OCTOBER_POLICY_VERSION,NOVEMBER_POLICY_VERSION,DECEMBER_POLICY_VERSION].includes(policyPeriodFor(value).version);
 }
 
 // Display only: do not infer or activate a new month's payment policy.
@@ -79,6 +81,7 @@ export function resolvePolicyConfigForMonth(month, legacyConfig = {}, history = 
     || legacyConfig;
   const base = { ...legacyConfig, ...(frozenBase || {}) };
 
+  if (period.strategy === 'december-v1') return decemberConfig(octoberConfig(base));
   if (period.strategy === 'november-v1') return novemberConfig(octoberConfig(base));
   if (period.strategy === 'october-v1') return octoberConfig(base);
   if (period.strategy === 'september-v1') return septemberConfig(base);

@@ -1,0 +1,42 @@
+import {NOVEMBER_SPECIAL_SALES,NOVEMBER_STOCK_SALES,calculateNovemberSale,novemberConfig,novemberBaseAdjustment} from './novemberPolicy.js';
+import {getMobilePlan} from './mobilePlans.js';
+export const DECEMBER_POLICY_VERSION='2026-12-v1';
+export const DECEMBER_START='2026-12-01';
+export const isDecemberPolicy=config=>config?.policyVersion===DECEMBER_POLICY_VERSION;
+export const DECEMBER_BUNDLES=[['L335',200000],['X236',100000],['X236NP',150000],['L505',200000],['L345',130000],['L355',130000],['L715',200000],['AppleWatch',100000],['AppleWatch11_12',100000],['AppleWatchUltra3_4',100000],['iPadUIDA16',100000]].map(([model,rate])=>({key:`b_${model}_1201`,rate,label:`2ND · ${{AppleWatch:'애플워치 SE3 40/44mm',AppleWatch11_12:'애플워치 11~12',AppleWatchUltra3_4:'애플워치 울트라 3~4',iPadUIDA16:'아이패드 UIDA16',X236NP:'X236-NP',L505:'L505 클래식44mm · 자점재고1대 한정'}[model]||model}`}));
+const convert=p=>({...p,key:p.key.replace(/^nov_/,'dec_'),startDate:DECEMBER_START,endDate:'2099-12-31',policyVersion:DECEMBER_POLICY_VERSION,december:true,conditionLabel:p.stock?p.conditionLabel:p.model==='A176'?'요금제 무관 · 전략2P · 홈 무성과 또는 월전략200%미만50%':'115군/청소년85군 · 전략2P · 홈 무성과 또는 월전략200%미만50%'});
+export const DECEMBER_SPECIAL_SALES=NOVEMBER_SPECIAL_SALES.filter(p=>p.endDate>='2026-12-01').map(convert);
+export const DECEMBER_STOCK_SALES=NOVEMBER_STOCK_SALES.map(convert);
+export function calculateDecemberSale(args={},policy){
+ const result=calculateNovemberSale(args,policy),plan=getMobilePlan(args.planDetail),level=Number(plan?.key.split('_')[1]||0);
+ const planEligible=policy.stock?result.planEligible:!!plan&&(policy.model==='A176'||plan.type==='general'&&level>=115||plan.type==='junior'&&level>=85);
+ const eligible=result.dateEligible&&result.typeEligible&&planEligible&&result.insuranceEligible&&result.vasEligible&&result.pointEligible;
+ return {...result,planEligible,eligible,additionalAmount:eligible?policy.additionalAmount:0};
+}
+export function decemberConfig(october={}){
+ const november=novemberConfig(october);
+ return {...november,policyVersion:DECEMBER_POLICY_VERSION,bundle2nd:[...DECEMBER_BUNDLES,...november.bundle2nd],
+ vas:november.vas.map(v=>['vasKyobo','vasVcolorBundle'].includes(v.key)?{...v,rate:15000}:v),
+ homeFlat:november.homeFlat.map(v=>v.key==='home1GBOnly'?{...v,rate:150000}:v),
+ homeAddon:november.homeAddon.map(v=>v.key==='addMnp'?{...v,rate:200000}:v)};
+}
+export function decemberQuality({matrix=[],strategicPoints=0,homeNoPerformance=false,plan115Counts={general:0,high:0,known:0,missing:0}}={}){
+ const count=row=>(row||[]).reduce((s,v)=>s+Number(v||0),0),hs=matrix.slice(0,5).reduce((s,row)=>s+count(row),0),sim=count(matrix[5]);
+ const ratio=hs>0?Number(strategicPoints||0)/hs*100:sim>0?0:null,factor=homeNoPerformance?.5:1;
+ const missing=Math.max(Number(plan115Counts.missing||0),Math.abs(hs-Number(plan115Counts.known||0)));
+ const plan115Ratio=missing===0&&plan115Counts.general>0?plan115Counts.high/plan115Counts.general*100:null;
+ const band=ratio===null?'not_applicable':ratio>=200?'bonus':'demerit';
+ return {ratio,band,amount:band==='bonus'?hs*10000*factor:band==='demerit'?-(hs+sim)*20000:sim>0?-sim*20000:0,plan115Missing:missing,plan115Ratio,plan115GeneralCount:Number(plan115Counts.general||0),plan115HighCount:Number(plan115Counts.high||0),plan115Bonus:plan115Ratio>=70?Number(plan115Counts.high||0)*10000*factor:0};
+}
+export function employeeQualityDeduction(review){
+ if(!review)return {amount:0,pending:true,items:[]};
+ const n=v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v));
+ const items=[];let pending=false;
+ for(const [rate,count,label] of [['aixio_rate','aixio_inactive_count','익시오 미활성화'],['uplus_login_rate','uplus_unlogged_count','U+ONE 미로그인']]){
+  if(!n(review[rate])||!n(review[count])){pending=true;continue;}
+  if(Number(review[rate])<90&&Number(review[count])>0)items.push({label,count:Number(review[count]),amount:Number(review[count])*30000});
+ }
+ return {amount:items.reduce((s,v)=>s+v.amount,0),pending,items};
+}
+
+export function mobileBaseAdjustmentForPolicy(meta,rate,config){return novemberBaseAdjustment(isDecemberPolicy(config)?{...meta,foreigner:false}:meta,rate);}

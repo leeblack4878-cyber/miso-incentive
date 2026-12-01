@@ -1,7 +1,7 @@
 import {getMobilePlan} from './mobilePlans.js';
 export const NOVEMBER_POLICY_VERSION='2026-11-v1';
 export const NOVEMBER_START='2026-11-01';
-export const isNovemberBundle=key=>String(key).endsWith('_1101');
+export const isNovemberBundle=key=>(String(key).endsWith('_1101')||String(key).endsWith('_1201'));
 export const NOVEMBER_BUNDLES=[['L335',200000],['X216',200000],['X236',100000],['X236NP',150000],['L505',150000],['L345',100000],['L355',100000],['L715',200000],['AppleWatch',100000],['AppleWatch11_12',100000],['AppleWatchUltra3_4',100000],['iPadUIDA16',100000]].map(([model,rate])=>({key:`b_${model}_1101`,rate,label:`2ND · ${{AppleWatch:'애플워치 SE3 40/44mm',AppleWatch11_12:'애플워치 11~12',AppleWatchUltra3_4:'애플워치 울트라 3~4',iPadUIDA16:'아이패드 UIDA16',X236NP:'X236-NP'}[model]||model}`}));
 const models=[['S942-256/512',160000,70000],['S947-256/512',100000,0],['S948-256/512',140000,50000],['F776-256',140000,50000],['F776-512',180000,90000],['F971-256',160000,70000],['F971-512',100000,0],['F976-256',140000,50000],['F976-512',180000,90000],['아이폰17',100000,0],['아이폰18류',100000,0],['S741',120000,70000],['A176',60000,30000]];
 const definition=(key,model,saleType,additionalAmount,extra={})=>({key,model,saleType,additionalAmount,startDate:NOVEMBER_START,endDate:'2099-12-31',policyVersion:NOVEMBER_POLICY_VERSION,november:true,requiredStrategicPoints:2,...extra});

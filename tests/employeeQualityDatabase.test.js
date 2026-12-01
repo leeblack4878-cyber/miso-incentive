@@ -1,0 +1,15 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {PGlite} from '@electric-sql/pglite';import {readFile} from 'node:fs/promises';
+test('employee quality review RLS permits owner read, admin scope write, denies forgery/deletion and retains history',async()=>{
+ const db=new PGlite();await db.exec(`create role anon;create role authenticated;create role service_role;create schema auth;create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema public,auth to authenticated,anon;grant execute on function auth.uid() to authenticated,anon;create table profiles(id uuid primary key,store_name text,role text,active boolean,status text);grant select on profiles to authenticated;
+ insert into profiles values ('00000000-0000-0000-0000-000000000001','A','admin',true,'approved'),('00000000-0000-0000-0000-000000000002','A','employee',true,'approved'),('00000000-0000-0000-0000-000000000003','B','employee',true,'approved'),('00000000-0000-0000-0000-000000000004','A','manager',true,'approved');create function can_write_target(uuid) returns boolean language sql stable as $$select auth.uid() in ('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000004') and $1='00000000-0000-0000-0000-000000000002'$$;`);
+ await db.exec(await readFile(new URL('../supabase/migrations/20261201040356_december_employee_quality_reviews.sql',import.meta.url),'utf8'));
+ const as=async n=>db.exec(`reset role;select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-${String(n).padStart(12,'0')}',false);set role authenticated;`);
+ await as(1);await db.exec(`insert into employee_quality_reviews(month,user_id,store_name,aixio_rate,aixio_inactive_count,uplus_login_rate,uplus_unlogged_count) values('2026-12','00000000-0000-0000-0000-000000000002','A',89,1,89,1)`);
+ await db.exec(`update employee_quality_reviews set aixio_inactive_count=2,history='[]'`);assert.equal((await db.query('select jsonb_array_length(history) n from employee_quality_reviews')).rows[0].n,1);
+ await assert.rejects(db.exec(`update employee_quality_reviews set store_name='B'`));
+ await assert.rejects(db.exec(`insert into employee_quality_reviews(month,user_id,store_name) values('2026-12','00000000-0000-0000-0000-000000000003','B')`));
+ await as(2);assert.equal((await db.query('select * from employee_quality_reviews')).rows.length,1);assert.equal((await db.query(`update employee_quality_reviews set aixio_inactive_count=0 returning *`)).rows.length,0);await assert.rejects(db.exec('delete from employee_quality_reviews'));
+ await as(3);assert.equal((await db.query('select * from employee_quality_reviews')).rows.length,0);
+ await as(4);assert.equal((await db.query(`update employee_quality_reviews set aixio_inactive_count=0 returning *`)).rows.length,0);
+ await db.exec('reset role;set role anon');await assert.rejects(db.exec('select * from employee_quality_reviews'));await db.close();
+});
