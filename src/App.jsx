@@ -1,3 +1,4 @@
+import DecemberGoodStartSummary from './components/DecemberGoodStartSummary';
 import EmployeeQualityReviewPanel from './components/EmployeeQualityReviewPanel';
 import {novemberWeekendHome} from './novemberWeekendPolicy';
 import AdminBottomNavigation from './components/AdminBottomNavigation';
@@ -1017,7 +1018,7 @@ export default function App({ authUser, authProfile, onSignOut }) {
       const rawUserOrders=metadata.orders.filter(o=>o.user_id===id);
       const userOrders=homeOrdersForMonth(rawUserOrders,m,'completed');
       const completed=userOrders.filter(o=>o.status==='completed');
-      mapped[id]=completed.length?calculateHomePolicyEngine(userOrders,config):null;
+      mapped[id]=completed.length?calculateHomePolicyEngine(userOrders,config,{promotionOrders:rawUserOrders,month:m}):null;
       if(m==='2026-11')weekendMapped[id]={...novemberWeekendHome(rawUserOrders),month:m};
     });
     setHomePolicyMap(mapped);setHomeWeekendMetricMap(weekendMapped);
@@ -3798,6 +3799,7 @@ function EmployeeView({ tab, setTab, months, month, setMonth, draft, setDraft, c
               {Number(pay.tvFreePay||0)!==0&&<RowKV label="└ TV프리(부)" value={won(pay.tvFreePay)} />}
               {Number(pay.smartHomePay||0)!==0&&<RowKV label="└ 스마트홈" value={won(pay.smartHomePay)} />}
               {Number(pay.homePolicy?.subSetTopPay||0)!==0&&<RowKV label="└ 부셋탑" value={won(pay.homePolicy.subSetTopPay)} />}
+              {month==='2026-12'&&<DecemberGoodStartSummary result={pay.homePolicy?.decemberGoodStart}/>}
               {Number(pay.homePolicy?.novemberWeekend?.total||0)>0&&<RowKV label="└ 11월 5~9일 개인 홈 추가 지급" value={won(pay.homePolicy.novemberWeekend.total)}/>}
               {Number(pay.homePolicy?.novemberSecondWeekend?.total||0)>0&&<RowKV label="└ 11월 13~16일 개인 홈 추가 지급" value={won(pay.homePolicy.novemberSecondWeekend.total)}/>}
               {Number(pay.homePolicy?.novemberSecondWeekend?.pendingCount||0)>0&&<div className="text-xs text-amber-700">11/13~16 홈 정책 확인 대기 {pay.homePolicy.novemberSecondWeekend.pendingCount}건</div>}

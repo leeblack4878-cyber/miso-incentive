@@ -1,3 +1,4 @@
+import {calculateDecemberGoodStart} from './decemberGoodStartPolicy.js';
 import {mobileBaseAdjustmentForPolicy} from './decemberPolicy.js';
 import {DECEMBER_POLICY_VERSION,isDecemberPolicy} from './decemberPolicy.js';
 import {NOVEMBER_SECOND_HOME_PROMOTION,NOVEMBER_THIRD_HOME_PROMOTION,calculateNovemberHomeBonusFromOrders} from './novemberHomePolicy.js';
@@ -417,7 +418,9 @@ export function calculateSeptemberWeekendHomeBonus(bundles = []) {
   };
 }
 
-export function calculateHomePolicyFromOrders(orders = [], config = {}) {
+export function calculateHomePolicyFromOrders(orders = [], config = {}, {promotionOrders=orders,month}={}) {
+  const policyMonth=month||String(orders.find(o=>o.status==='completed')?.actual_install_date||'').slice(0,7);
+  const decemberGoodStart=calculateDecemberGoodStart(isDecemberPolicy(config)&&policyMonth==='2026-12'?promotionOrders:[]);
   const bundles = buildHomeBundlesFromOrders(orders);
   const novemberWeekend=calculateNovemberHomeBonusFromOrders(orders);
   const individualOrders=orders.filter(o=>!o.team_only);
@@ -518,12 +521,13 @@ export function calculateHomePolicyFromOrders(orders = [], config = {}) {
   novemberSecondWeekend.payouts.forEach(p=>details.push({...p,type:'한시정책',item:'11월 13~16일 개인 홈 활성화',note:'기간 내 인터넷+TV 청약·11월 설치·대상 요금제'}));
   novemberThirdWeekend.payouts.forEach(p=>details.push({...p,type:'한시정책',item:'11월 20~23일 개인 홈 활성화',note:'기간 내 인터넷+TV 청약·11월 설치·대상 요금제'}));
   novemberMnpHome.payouts.forEach(p=>details.push({...p,type:'한시정책',item:'11월 17~30일 HS MNP·홈 동시판매',note:'동시판매 입력 및 11월 설치 기준 가정산 · 실개통 최종 확인'}));
-  const limitedPolicyPay = novemberWeekend.total+novemberSecondWeekend.total+novemberThirdWeekend.total+novemberMnpHome.total+october23Weekend.total+weekendPolicy.total+octoberWeekend.total+october9Weekend.total+october16Weekend.total;
+  decemberGoodStart.payouts.forEach(p=>details.push({...p,type:'한시정책',item:'12월 홈 굿스타트',note:'12/1~10 청약·12월 설치 완료 · 개인 달성구간 단가×전체 인정건 · TV 첫달 유지 최종 확인'}));
+  const limitedPolicyPay = decemberGoodStart.total+novemberWeekend.total+novemberSecondWeekend.total+novemberThirdWeekend.total+novemberMnpHome.total+october23Weekend.total+weekendPolicy.total+octoberWeekend.total+october9Weekend.total+october16Weekend.total;
   const homeAddonPay = simulPay + smartHomeSimulPay + subSetTopPay + limitedPolicyPay;
   return {
     source: 'orders', totalInternetCount, tierMin, gradePay, soloPay, simulPay,
     tvFreePay, smartHomePay, smartHomeSimulPay, subSetTopPay,
-    limitedPolicyPay, novemberWeekend, novemberSecondWeekend, novemberThirdWeekend, novemberMnpHome, weekendPolicy, octoberWeekend, october9Weekend, october16Weekend, october23Weekend,
+    limitedPolicyPay, decemberGoodStart, novemberWeekend, novemberSecondWeekend, novemberThirdWeekend, novemberMnpHome, weekendPolicy, octoberWeekend, october9Weekend, october16Weekend, october23Weekend,
     homeFlatPay, homeAddonPay, total: gradePay + homeFlatPay + homeAddonPay, details,
   };
 }
