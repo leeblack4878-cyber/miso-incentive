@@ -4958,7 +4958,7 @@ function DailyBriefingPanel({month,rows=[],dailyRecords={},employees=[],authUser
 
   const goalMap=Object.fromEntries(goalRows.map(row=>[row.store_name,resolveStoreBriefingGoals({
     defaults:companyGoalDefaults(row.store_name),
-    companyGoals:row.company_goals,
+    companyGoals:resolvedCompanyGoals(row.store_name,month,row.company_goals),
     challengeGoals:row.challenge_goals,
   })]));
   const branches=sortStoresByOpenOrder([...new Set([...employees,...rows].map(emp=>emp.branch).filter(Boolean).filter(branch=>!NON_SALES_STORES.includes(branch)))]);
