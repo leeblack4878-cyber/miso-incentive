@@ -13,3 +13,8 @@ export function secondSaleTypeChoices(key,date,confirmed){
  if(key==='b_R825FA')return [['normal','일반판매'],['discount','무료판매']];
  return confirmed?[['normal','일반판매'],['discount','할인판매']]:[['normal','일반판매'],['free','무료판매']];
 }
+
+export function searchParentSales(rows=[],query='',selectedId=''){
+ const q=query.trim().toLocaleLowerCase();
+ return rows.filter(r=>r.id===selectedId||!q||String(r.customers?.customer_name||'').toLocaleLowerCase().includes(q)).slice().sort((a,b)=>String(b.sale_date).localeCompare(String(a.sale_date))||String(a.id).localeCompare(String(b.id)));
+}
