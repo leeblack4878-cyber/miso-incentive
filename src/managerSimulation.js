@@ -7,7 +7,7 @@ export function simulateManagerPay(values,store,{deputy=false,storeType='owned',
  const december=isDecemberManagerPolicy(month);
  const n=Object.fromEntries(simulationFieldsForMonth(month).map(([key])=>[key,number(values[key])]));
  const required=['hs','simMnpCount','secondCount','home','tvFree','smartHome','strategicRatio','tailoredCount','managerScore','bundledSecondCount','hsMnpCount','strategyModelCount','subTvHousehold','noExperienceRate','aixioRate','tailTagCount','strongNegativeCount','complaintCount','unkindCount','npsScore','auditScore'];
- if(december){required.splice(required.indexOf('noExperienceRate'),1);required.push('uplusOneLoginRate','householdHomeRatio');}
+ if(december){required.splice(required.indexOf('noExperienceRate'),1);required.splice(required.indexOf('hsMnpCount'),1);required.push('uplusOneLoginRate','householdHomeRatio');}
  if(!december&&n.noExperienceRate>=40)required.push('companyNoExperienceRate');
  if(!december&&n.aixioRate!=null&&n.aixioRate<90)required.push('companyAixioRate');
  if(!december&&n.tailTagCount>0)required.push('companyTailTagCount');
@@ -25,4 +25,4 @@ export function simulateManagerPay(values,store,{deputy=false,storeType='owned',
 export function managerSimulationKey(userId,month,store){return `miso.manager-simulation.v1:${userId}:${month}:${store}`;}
 export function managerSimulationSnapshot(input,calculation,store,month='2026-11'){return {version:managerPolicyVersionForMonth(month),targets:{...managerGoalsForMonth(store,month)},input:{...input},calculation,savedAt:new Date().toISOString()};}
 
-export function simulationFieldsForMonth(month){return isDecemberManagerPolicy(month)?SIMULATION_FIELDS.filter(([key])=>!['noExperienceRate','companyNoExperienceRate','companyAixioRate','companyTailTagCount','companyNpsScore'].includes(key)).concat([['householdHomeRatio','가정망 홈 비중 (%)'],['uplusOneLoginRate','U+ONE 로그인 비중 (%)']]):SIMULATION_FIELDS;}
+export function simulationFieldsForMonth(month){return isDecemberManagerPolicy(month)?SIMULATION_FIELDS.filter(([key])=>!['hsMnpCount','noExperienceRate','companyNoExperienceRate','companyAixioRate','companyTailTagCount','companyNpsScore'].includes(key)).concat([['householdHomeRatio','가정망 홈 비중 (%)'],['uplusOneLoginRate','U+ONE 로그인 비중 (%)']]):SIMULATION_FIELDS;}

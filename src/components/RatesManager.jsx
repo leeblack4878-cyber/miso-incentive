@@ -1,3 +1,4 @@
+import ReadOnlyRates from './ReadOnlyRates';
 import React, {useState,useEffect} from 'react';
 import {Plus,Trash2} from 'lucide-react';
 import Section from './Section';
@@ -144,10 +145,11 @@ function GibyeonColumnMapEditor({ colMap, mobilePointItems, onChange }) {
   );
 }
 
-function RatesManager({ config, persistConfig }) {
+function RatesManager({ config, persistConfig,readOnly=false,month }) {
   const [draft, setDraftCfg] = useState(config);
   useEffect(() => setDraftCfg(config), [config]);
-  const save = () => persistConfig(draft);
+  const save = () => {if(!readOnly)persistConfig(draft)};
+  if(readOnly)return <ReadOnlyRates config={config} month={month}/>;
 
   const updateFlatTable = (group, idx, field, val) => {
     const next = { ...draft, [group]: draft[group].map((t, i) => (i === idx ? { ...t, [field]: val } : t)) };

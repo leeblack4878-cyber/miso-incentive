@@ -35,6 +35,9 @@ test('320px customer auto-list, reminders, split settlement, reload and completi
  await page.getByRole('button',{name:'93일 뒤 확인',exact:true}).click();await expect(page.getByRole('button',{name:'93일 뒤 확인',exact:true})).toHaveAttribute('aria-pressed','true');
  await page.getByLabel('약속관리 고객').selectOption('sale:sale1');await page.getByRole('button',{name:'+ 선택 고객 약속 추가'}).click();
  const dialog=page.getByRole('dialog',{name:'고객 약속 편집'});
+ await expect(dialog.getByRole('button',{name:'저장',exact:true})).toBeDisabled();
+ await expect(dialog.getByLabel('예상금액',{exact:true})).toHaveCount(0);
+ await dialog.getByRole('button',{name:'중고폰 관리',exact:true}).click();
  await dialog.getByLabel('예상금액',{exact:true}).fill('320000');await dialog.getByLabel('실제금액',{exact:true}).fill('300000');
  await dialog.getByLabel('처리 방식 1',{exact:true}).selectOption('위약금 수납');await dialog.getByLabel('처리 금액 1',{exact:true}).fill('100000');
  await dialog.getByRole('button',{name:'+ 처리 방식 추가'}).click();await dialog.getByLabel('처리 금액 2',{exact:true}).fill('200000');

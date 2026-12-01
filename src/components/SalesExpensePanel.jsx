@@ -1,3 +1,4 @@
+import {expenseCategoryOptions} from '../salesExpenseCategories';
 import React,{useState,useEffect,useCallback,useRef} from 'react';
 import {Trash2} from 'lucide-react';
 import {supabase} from '../supabase';
@@ -38,7 +39,7 @@ export default function SalesExpensePanel({ userId, month, onTotal, won, fmtInpu
     {open&&<div className="px-4 pb-4 space-y-3">
       <div className="grid grid-cols-2 gap-2">
         <input aria-label="비용 날짜" type="date" value={form.expense_date} onChange={e=>setForm({...form,expense_date:e.target.value})} className="border rounded-lg px-2 py-2 text-xs"/>
-        <select value={form.category} onChange={e=>setForm({...form,category:e.target.value})} className="border rounded-lg px-2 py-2 text-xs"><option>케이스</option><option>오퍼</option><option>고객 사은품</option><option>판촉</option><option>기타</option></select>
+        <select value={form.category} onChange={e=>setForm({...form,category:e.target.value})} className="border rounded-lg px-2 py-2 text-xs">{expenseCategoryOptions(form.category).map(value=><option key={value}>{value}</option>)}</select>
         <input inputMode="numeric" placeholder="금액" value={fmtInputNumber(form.amount)} onChange={e=>setForm({...form,amount:e.target.value.replace(/\D/g,'')})} className="border rounded-lg px-2 py-2 text-xs"/>
         <input placeholder="고객명 (선택)" value={form.customer_name} onChange={e=>setForm({...form,customer_name:e.target.value})} className="border rounded-lg px-2 py-2 text-xs"/>
       </div>

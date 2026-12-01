@@ -1,3 +1,5 @@
+import {expenseCategoryOptions} from '../salesExpenseCategories';
+import {policiesForSaleType,secondParentWithPlan,secondSaleTypeChoices} from '../inputChoices';
 import {inDecemberGoodStart} from '../decemberGoodStartPolicy';
 import {mobileBaseAdjustmentForPolicy} from '../decemberPolicy.js';
 import {inNovemberWeekend,novemberWeekendModel} from '../novemberWeekendPolicy';
@@ -97,8 +99,8 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
   const [serviceReminder,setServiceReminder]=useState(null);
   const toggleMainService=(service)=>{
     const selected=mobileVasKeys.includes(service.key);
+    if(month<'2026-12'&&!selected&&service.key!=='vasNone')setServiceReminder(reminderServices([service.key],config.vas||DEFAULT_VAS)[0]||null);
     setMobileVasKeys(prev=>toggleStrategicService(prev,service.key));
-    if(!selected&&service.key!=='vasNone')setServiceReminder(reminderServices([service.key],config.vas||DEFAULT_VAS)[0]||null);
   };
   const [mobileDetailsOpen,setMobileDetailsOpen]=useState(false);
   const [mobileCalcOpen,setMobileCalcOpen]=useState(false);
@@ -128,8 +130,9 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
   const [mobileExtraExpenses,setMobileExtraExpenses]=useState([]);
   const [availableSpecialPolicies,setSpecialPolicies]=useState([]);
   const specialPolicies=availableSpecialPolicies.filter(p=>(!p.start_date||p.start_date<=`${month}-${selectedDay}`)&&(!p.end_date||p.end_date>=`${month}-${selectedDay}`));
+  const visibleSpecialPolicies=month>='2026-12'?policiesForSaleType(specialPolicies,mobileSaleDraft?.ri):specialPolicies;
   // v21.25: 모바일 입력 최상단에서 일반판매 / 특판·지인판매를 먼저 선택
-  const [mobileSaleKind,setMobileSaleKind]=useState(''); // '' | normal | special | incentive_unpaid
+  const [mobileSaleKind,setMobileSaleKind]=useState('normal'); // '' | normal | special | incentive_unpaid
   const [mobileSpecialPolicyId,setMobileSpecialPolicyId]=useState('');
   const [mobileSpecialExceptionAmount,setMobileSpecialExceptionAmount]=useState('');
   const [extraInput,setExtraInput]=useState(null); // sono | tailored | customerReg
@@ -1100,6 +1103,7 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
   };
 
   const addOne = (ri=null,ci=null) => {
+    setMobileSaleKind('normal');
     if(locked)return;
     setPlanReminderOpen(false);
     setServiceReminder(null);
@@ -1271,7 +1275,7 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
       await loadDaySales();
       setMobileSaleDraft(null);
       setLegacyConversion(null);
-      setMobileSaleKind('');
+      setMobileSaleKind('normal');
       setMobileSpecialPolicyId('');
       setMobileSpecialExceptionAmount('');
     }catch(e){
@@ -1775,39 +1779,40 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
               <div className="text-xs font-semibold text-gray-600 mb-2">1. 판매 정책 구분 *</div>
               <div className="grid grid-cols-3 gap-2">
                 <button type="button"
-                  onClick={()=>{setMobileSaleKind('normal');setMobileSpecialPolicyId('');setMobileSpecialExceptionAmount('')}}
+                  aria-label="일반 판매" aria-pressed={mobileSaleKind==='normal'} onClick={()=>{setMobileSaleKind('normal');setMobileSpecialPolicyId('');setMobileSpecialExceptionAmount('')}}
                   className={`py-3 rounded-xl border text-xs font-bold ${mobileSaleKind==='normal'?'bg-brand-50 border-brand-300 text-brand-700':'bg-white border-gray-200 text-gray-500'}`}>
                   {mobileSaleKind==='normal'?'✓ ':''}일반 판매
                 </button>
                 <button type="button"
-                  onClick={()=>{setMobileSaleKind('special');setMobileSpecialPolicyId('');setMobileSpecialExceptionAmount('')}}
+                  aria-label="특가&지인정책" aria-pressed={mobileSaleKind==='special'} onClick={()=>{setMobileSaleKind('special');setMobileSpecialPolicyId('');setMobileSpecialExceptionAmount('')}}
                   className={`py-3 rounded-xl border text-xs font-bold ${mobileSaleKind==='special'?'bg-amber-50 border-amber-300 text-amber-700':'bg-white border-gray-200 text-gray-500'}`}>
                   {mobileSaleKind==='special'?'✓ ':''}특가&지인정책
                 </button>
                 <button type="button"
-                  onClick={()=>{setMobileSaleKind('incentive_unpaid');setMobileSpecialPolicyId('');setMobileSpecialExceptionAmount('')}}
+                  aria-label="인센미지급 특가" aria-pressed={mobileSaleKind==='incentive_unpaid'} onClick={()=>{setMobileSaleKind('incentive_unpaid');setMobileSpecialPolicyId('');setMobileSpecialExceptionAmount('')}}
                   className={`py-3 rounded-xl border text-[10px] font-bold ${mobileSaleKind==='incentive_unpaid'?'bg-red-50 border-red-300 text-red-700':'bg-white border-gray-200 text-gray-500'}`}>
                   {mobileSaleKind==='incentive_unpaid'?'✓ ':''}인센미지급 특가
                 </button>
               </div>
               {mobileSaleKind==='incentive_unpaid'&&<div className="mt-2 rounded-xl border border-red-100 bg-red-50 px-3 py-2 text-[10px] text-red-700">판매 실적·성과P·영업 활동 지원비 건수는 인정하고, 요금제·VAS·보험 인센티브만 지급하지 않아요.</div>}
 
-              {mobileSaleKind==='incentive_unpaid'&&specialPolicies.some(p=>p.policy_type==='incentive_unpaid')&&<div className="mt-2 space-y-2 rounded-xl border border-red-100 p-3">
+              {mobileSaleKind==='incentive_unpaid'&&visibleSpecialPolicies.some(p=>p.policy_type==='incentive_unpaid')&&<div className="mt-2 space-y-2 rounded-xl border border-red-100 p-3">
                 <div className="text-xs font-bold text-gray-700">적용할 인센미지급 정책</div>
                 <button type="button" onClick={()=>setMobileSpecialPolicyId('')} className={`w-full rounded-lg border p-2 text-left text-xs ${!mobileSpecialPolicyId?'border-red-300 bg-red-50':'border-gray-200'}`}>{!mobileSpecialPolicyId?'✓ ':''}일반 인센미지급 특가</button>
-                {specialPolicies.filter(p=>p.policy_type==='incentive_unpaid').map(p=><button type="button" key={p.id} onClick={()=>setMobileSpecialPolicyId(p.id)} className={`w-full rounded-lg border p-2 text-left text-xs ${mobileSpecialPolicyId===p.id?'border-red-300 bg-red-50':'border-gray-200'}`}>
+                {visibleSpecialPolicies.filter(p=>p.policy_type==='incentive_unpaid').map(p=><button type="button" key={p.id} onClick={()=>setMobileSpecialPolicyId(p.id)} className={`w-full rounded-lg border p-2 text-left text-xs ${mobileSpecialPolicyId===p.id?'border-red-300 bg-red-50':'border-gray-200'}`}>
                   <div className="font-bold">{mobileSpecialPolicyId===p.id?'✓ ':''}{p.title}</div><div className="mt-1">{p.customerZeroPrice?'공시 적용 후 기기값 0원':`고객 지원금 ${won(p.customerDiscount)}`} · 인센티브 미지급</div>{p.conditionLabel&&<div className="mt-1 text-[10px] text-gray-500">{p.conditionLabel}</div>}
                 </button>)}
                 <div className="text-[10px] text-gray-600">{month>='2026-10'?(`${month}-${selectedDay}`>='2026-10-23'&&`${month}-${selectedDay}`<='2026-10-26'?'10/23~26 버디5 무료판매: 일반55군/주니어·시니어47군↑, 지정VAS+보험, 요금제6개월·보험VAS93일 유지. 직원 수수료 미지급.':`${month}-${selectedDay}`>='2026-10-09'&&`${month}-${selectedDay}`<='2026-10-12'?'10/9~12 특가: 고객 지원금과 직원 수수료는 별개예요. 요금제·VAS·보험·모델 추가금 미지급, 요금제6개월·전략상품/보험93일 유지.':revision16?'10/16~19 버디5: 일반판매 요금제 무관, 무료판매만55군↑·요금제6개월. 공통 보험0.8P+지정 전략VAS1P=1.8P. 무료 수수료0원, 일반 정상수수료+추가금.':'주말 정책은 10/2~5 개통 기준이에요. 요금제 6개월·전략상품 93일 유지. 일반 115·130군 비중 70% 추가금과 전략P 비중 가감은 유지돼요.'):'아이폰18은 사전예약 후 9/18~9/21 개통 건에 적용해요. 115군 이상(청소년85 인정)·전략포인트 2P 이상. 선택 시 사전예약 판매로 기록됩니다.'}</div>
               </div>}
 
-              {mobileSaleKind==='special'&&(
+              {month>='2026-12'&&!Number.isInteger(mobileSaleDraft.ri)&&mobileSaleKind!=='normal'&&<p className="mt-2 text-xs text-gray-500">가입구분을 선택하면 적용할 수 있는 정책이 표시돼요.</p>}
+              {mobileSaleKind==='special'&&(month<'2026-12'||Number.isInteger(mobileSaleDraft.ri))&&(
                 <div className="mt-2 rounded-xl border border-amber-100 bg-amber-50/30 p-3">
                   <div className="text-[11px] font-semibold text-gray-700">적용 정책 * · {month}-{selectedDay} 기준</div>
-                  {specialPolicies.some(p=>p.policy_type!=='incentive_unpaid') ? (
+                  {visibleSpecialPolicies.some(p=>p.policy_type!=='incentive_unpaid') ? (
                     <>
                       <div className="grid grid-cols-1 gap-1.5 mt-2">
-                        {specialPolicies.filter(p=>p.policy_type!=='incentive_unpaid').map(p=>{
+                        {visibleSpecialPolicies.filter(p=>p.policy_type!=='incentive_unpaid').map(p=>{
                           const selected=mobileSpecialPolicyId===p.id;
                           return <button key={p.id} type="button"
                             onClick={()=>{setMobileSpecialPolicyId(p.id);setMobileSpecialExceptionAmount('')}}
@@ -1852,6 +1857,8 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
                   value={mobileSaleDraft.ri??''}
                   onChange={e=>{
                     const ri=Number(e.target.value);
+                    const chosen=specialPolicies.find(p=>p.id===mobileSpecialPolicyId);
+                    if(chosen?.saleType&&chosen.saleType!==septemberMobileSaleType(ri)){setMobileSpecialPolicyId('');setMobileSpecialExceptionAmount('');}
                     if(ri===7||mobileSaleDraft.ri===7){setSecondParent(null);setMobileVasKeys([]);setMobileStrategicPlan(false);setMobileBundle2ndKeys([]);setMobileBundleVasMap({});setMobileBundleSaleTypeMap({});setMobileUsedMnpBundle(false);setMobileSaleKind('normal');setMobileSpecialPolicyId('');setMobileReminders({plan:'keep',services:{}});}
                     const ci=month>='2026-10'?mobilePlanCommissionColumn(planDetail,ri):MATRIX_ROW_DEFS[ri]?.hasTiers ? null : 0;
                     setMobileSaleDraft({ri,ci,label:ci===null?'':mobileLabelFor(ri,ci)});
@@ -1923,19 +1930,19 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
               <label className="block text-xs text-gray-600">모단말 판매일
                 <input aria-label="모단말 판매일" type="date" disabled={!!secondParent.sourceSaleId} value={secondParent.date} min={previousMonthBounds(`${month}-${selectedDay}`)?.start} max={`${month}-${selectedDay}`} onChange={e=>setSecondParent(v=>({...v,date:e.target.value}))} className="mt-1 w-full min-w-0 rounded-lg border p-2.5 bg-white"/>
               </label>
-              <label className="block text-xs text-gray-600">모단말 요금제군
+              {month<'2026-12'? (<label className="block text-xs text-gray-600">모단말 요금제군
                 <select aria-label="모단말 요금제군" value={secondParent.ci??''} onChange={e=>setSecondParent(v=>({...v,ci:Number(e.target.value)}))} className="mt-1 w-full rounded-lg border p-2.5 bg-white">
                   <option value="" disabled>선택해주세요</option>{SEPTEMBER_MATRIX_COLUMNS.map((label,ci)=><option key={ci} value={ci}>{label}</option>)}
                 </select>
-              </label>
-              <MobilePlanFields prefix="모단말 " value={secondParent.planDetail} onChange={value=>setSecondParent(v=>({...v,planDetail:value}))}/>
+              </label>) : (<div className="text-xs text-brand-700" aria-label="모단말 지급 기준">적용 구간 · {Number.isInteger(secondParent.ci)?SEPTEMBER_MATRIX_COLUMNS[secondParent.ci]:'실제 요금제를 선택하면 자동 적용'}</div>)}
+              <MobilePlanFields prefix="모단말 " value={secondParent.planDetail} onChange={value=>setSecondParent(v=>month>='2026-12'?secondParentWithPlan(v,value):({...v,planDetail:value}))}/>
             </div>}
             {!secondOnlyBundle&&mobileSaleDraft.ri!==7&&<>
             {Number.isInteger(mobileSaleDraft.ri)&&mobileSaleDraft.ri!==7&&<MobilePlanFields value={planDetail} automatic={month>='2026-10'} onChange={value=>{
               setPlanDetail(value);
               if(month>='2026-10'){
                 const ri=mobileSaleDraft.ri,ci=mobilePlanCommissionColumn(value,ri);
-                if(getMobilePlan(value))setPlanReminderOpen(true);
+                if(month<'2026-12'&&getMobilePlan(value))setPlanReminderOpen(true);
                 setMobileSaleDraft({ri,ci,label:ci===null?'':mobileLabelFor(ri,ci)});
                 if(getMobilePlan(value)&&![0,1].includes(ci)&&value.key!=='general_105')setMobileStrategicPlan(false);
               }
@@ -2060,9 +2067,9 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
                     {selected&&<div className="px-3 pb-3">
                       {isOctober16Bundle(v.key)&&<div className="text-[10px] text-brand-700 mb-2">보험 미가입 50% · 홈 무실적 50% · 중복 시 25% 지급. 모자 약정·쉐어링 필수.</div>}
                       <div className="mb-2">
-                        <div className="text-[10px] font-semibold text-gray-500 mb-1.5">판매 구분</div>
+                        <div className="text-[10px] font-semibold text-gray-500 mb-1.5">{secondSaleTypeChoices(v.key,`${month}-${selectedDay}`,isConfirmedMonthlyPolicy(month)).length===1?'일반판매 자동 적용':'판매 구분'}</div>
                         <div className="grid grid-cols-2 gap-1.5">
-                          {(revision16&&!(v.key==='b_R825FA'&&`${month}-${selectedDay}`>='2026-10-21')?[['normal','일반판매']]:v.key==='b_R825FA'?[['normal','일반판매'],['discount','무료판매']]:isConfirmedMonthlyPolicy(month)?[['normal','일반판매'],['discount','할인판매']]:[['normal','일반판매'],['free','무료판매']]).map(([kind,label])=>{
+                          {secondSaleTypeChoices(v.key,`${month}-${selectedDay}`,isConfirmedMonthlyPolicy(month)).filter(()=>secondSaleTypeChoices(v.key,`${month}-${selectedDay}`,isConfirmedMonthlyPolicy(month)).length>1).map(([kind,label])=>{
                             const current=mobileBundleSaleTypeMap[v.key]||'normal';
                             return <button key={kind} type="button" onClick={()=>setMobileBundleSaleTypeMap(prev=>({...prev,[v.key]:kind}))}
                               className={`py-2 rounded-lg border text-[11px] font-semibold ${current===kind?(kind==='free'||kind==='discount'?'bg-amber-50 border-amber-300 text-amber-700':'bg-brand-50 border-brand-200 text-brand-700'):'bg-white border-gray-100 text-gray-500'}`}>
@@ -2154,7 +2161,7 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
                 <div className="grid grid-cols-2 gap-2">
                   <select value={mobileExpenseCategory} onChange={e=>setMobileExpenseCategory(e.target.value)}
                     className="border rounded-lg px-2 py-2 text-xs bg-white">
-                    <option>케이스</option><option>오퍼</option><option>판촉</option><option>기타</option>
+                    {expenseCategoryOptions(mobileExpenseCategory).map(value=><option key={value}>{value}</option>)}
                   </select>
                   <input inputMode="numeric" value={fmtInputNumber(mobileExpenseAmount)}
                     onChange={e=>setMobileExpenseAmount(e.target.value.replace(/\D/g,''))}
@@ -2162,7 +2169,7 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
                 </div>
                 <input value={mobileExpenseMemo} onChange={e=>setMobileExpenseMemo(e.target.value)}
                   placeholder="메모 (선택)" className="mt-2 w-full border rounded-lg px-2 py-2 text-xs bg-white"/>
-                {mobileExtraExpenses.map((x,i)=><div key={i} className="mt-2 border-t pt-2"><div className="grid grid-cols-2 gap-2"><select value={x.category} onChange={e=>setMobileExtraExpenses(a=>a.map((v,j)=>j===i?{...v,category:e.target.value}:v))} className="border rounded px-2 py-2 text-xs"><option>오퍼</option><option>케이스</option><option>고객 사은품</option><option>판촉</option><option>기타</option></select><input value={fmtInputNumber(x.amount)} onChange={e=>setMobileExtraExpenses(a=>a.map((v,j)=>j===i?{...v,amount:e.target.value.replace(/\D/g,'')}:v))} placeholder="금액" className="border rounded px-2 py-2 text-xs"/></div><input value={x.memo} onChange={e=>setMobileExtraExpenses(a=>a.map((v,j)=>j===i?{...v,memo:e.target.value}:v))} placeholder="메모" className="mt-1 w-full border rounded px-2 py-2 text-xs"/><button type="button" onClick={()=>setMobileExtraExpenses(a=>a.filter((_,j)=>j!==i))} className="mt-1 text-[10px] text-red-400">이 비용 삭제</button></div>)}
+                {mobileExtraExpenses.map((x,i)=><div key={i} className="mt-2 border-t pt-2"><div className="grid grid-cols-2 gap-2"><select value={x.category} onChange={e=>setMobileExtraExpenses(a=>a.map((v,j)=>j===i?{...v,category:e.target.value}:v))} className="border rounded px-2 py-2 text-xs">{expenseCategoryOptions(x.category).map(value=><option key={value}>{value}</option>)}</select><input value={fmtInputNumber(x.amount)} onChange={e=>setMobileExtraExpenses(a=>a.map((v,j)=>j===i?{...v,amount:e.target.value.replace(/\D/g,'')}:v))} placeholder="금액" className="border rounded px-2 py-2 text-xs"/></div><input value={x.memo} onChange={e=>setMobileExtraExpenses(a=>a.map((v,j)=>j===i?{...v,memo:e.target.value}:v))} placeholder="메모" className="mt-1 w-full border rounded px-2 py-2 text-xs"/><button type="button" onClick={()=>setMobileExtraExpenses(a=>a.filter((_,j)=>j!==i))} className="mt-1 text-[10px] text-red-400">이 비용 삭제</button></div>)}
                 <button type="button" onClick={()=>setMobileExtraExpenses(a=>[...a,{category:'고객 사은품',amount:'',memo:''}])} className="mt-2 text-xs font-semibold text-emerald-700">+ 영업비용 추가</button>
                 <div className="text-[10px] text-gray-400 mt-1">고객명과 판매일은 자동으로 연결돼요.</div>
               </div>
@@ -2309,7 +2316,7 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
               <button type="button" onClick={()=>{setHomeSpotPolicyId('');setHomeSpotDirectOpen(v=>!v)}} className="w-full mt-1 px-3 py-2 rounded-lg text-left text-xs font-bold bg-orange-100/70 text-orange-700">+ 스팟 직접 입력</button>
               {homeSpotDirectOpen&&<div className="space-y-2 mt-2"><input value={homeSpotDirectTitle} onChange={e=>setHomeSpotDirectTitle(e.target.value)} placeholder="정책명" className="w-full border rounded-lg p-2 text-xs bg-white"/><input value={fmtInputNumber(homeSpotDirectAmount)} onChange={e=>setHomeSpotDirectAmount(e.target.value.replace(/\D/g,''))} placeholder="추가 금액" className="w-full border rounded-lg p-2 text-xs bg-white"/><input value={homeSpotDirectMemo} onChange={e=>setHomeSpotDirectMemo(e.target.value)} placeholder="메모 (선택)" className="w-full border rounded-lg p-2 text-xs bg-white"/></div>}
             </div>}
-            {homeExpenseOpen&&<div className="mt-3 rounded-xl border border-emerald-100 bg-emerald-50/30 p-3"><div className="text-xs font-semibold text-gray-700 mb-2">💳 오퍼/영업비용</div><div className="grid grid-cols-2 gap-2"><select value={homeExpenseCategory} onChange={e=>setHomeExpenseCategory(e.target.value)} className="border rounded-lg px-2 py-2 text-xs bg-white"><option>오퍼</option><option>케이스</option><option>판촉</option><option>기타</option></select><input inputMode="numeric" value={fmtInputNumber(homeExpenseAmount)} onChange={e=>setHomeExpenseAmount(e.target.value.replace(/\D/g,''))} placeholder="금액" className="border rounded-lg px-2 py-2 text-xs bg-white"/></div><input value={homeExpenseMemo} onChange={e=>setHomeExpenseMemo(e.target.value)} placeholder="메모 (선택)" className="mt-2 w-full border rounded-lg px-2 py-2 text-xs bg-white"/>{homeExtraExpenses.map((x,i)=><div key={i} className="mt-2 border-t pt-2"><div className="grid grid-cols-2 gap-2"><select value={x.category} onChange={e=>setHomeExtraExpenses(a=>a.map((v,j)=>j===i?{...v,category:e.target.value}:v))} className="border rounded px-2 py-2 text-xs"><option>오퍼</option><option>케이스</option><option>고객 사은품</option><option>판촉</option><option>기타</option></select><input value={fmtInputNumber(x.amount)} onChange={e=>setHomeExtraExpenses(a=>a.map((v,j)=>j===i?{...v,amount:e.target.value.replace(/\D/g,'')}:v))} placeholder="금액" className="border rounded px-2 py-2 text-xs"/></div><input value={x.memo} onChange={e=>setHomeExtraExpenses(a=>a.map((v,j)=>j===i?{...v,memo:e.target.value}:v))} placeholder="메모" className="mt-1 w-full border rounded px-2 py-2 text-xs"/><button type="button" onClick={()=>setHomeExtraExpenses(a=>a.filter((_,j)=>j!==i))} className="mt-1 text-[10px] text-red-400">이 비용 삭제</button></div>)}<button type="button" onClick={()=>setHomeExtraExpenses(a=>[...a,{category:'고객 사은품',amount:'',memo:''}])} className="mt-2 text-xs font-semibold text-emerald-700">+ 영업비용 추가</button></div>}
+            {homeExpenseOpen&&<div className="mt-3 rounded-xl border border-emerald-100 bg-emerald-50/30 p-3"><div className="text-xs font-semibold text-gray-700 mb-2">💳 오퍼/영업비용</div><div className="grid grid-cols-2 gap-2"><select value={homeExpenseCategory} onChange={e=>setHomeExpenseCategory(e.target.value)} className="border rounded-lg px-2 py-2 text-xs bg-white">{expenseCategoryOptions(homeExpenseCategory).map(value=><option key={value}>{value}</option>)}</select><input inputMode="numeric" value={fmtInputNumber(homeExpenseAmount)} onChange={e=>setHomeExpenseAmount(e.target.value.replace(/\D/g,''))} placeholder="금액" className="border rounded-lg px-2 py-2 text-xs bg-white"/></div><input value={homeExpenseMemo} onChange={e=>setHomeExpenseMemo(e.target.value)} placeholder="메모 (선택)" className="mt-2 w-full border rounded-lg px-2 py-2 text-xs bg-white"/>{homeExtraExpenses.map((x,i)=><div key={i} className="mt-2 border-t pt-2"><div className="grid grid-cols-2 gap-2"><select value={x.category} onChange={e=>setHomeExtraExpenses(a=>a.map((v,j)=>j===i?{...v,category:e.target.value}:v))} className="border rounded px-2 py-2 text-xs">{expenseCategoryOptions(x.category).map(value=><option key={value}>{value}</option>)}</select><input value={fmtInputNumber(x.amount)} onChange={e=>setHomeExtraExpenses(a=>a.map((v,j)=>j===i?{...v,amount:e.target.value.replace(/\D/g,'')}:v))} placeholder="금액" className="border rounded px-2 py-2 text-xs"/></div><input value={x.memo} onChange={e=>setHomeExtraExpenses(a=>a.map((v,j)=>j===i?{...v,memo:e.target.value}:v))} placeholder="메모" className="mt-1 w-full border rounded px-2 py-2 text-xs"/><button type="button" onClick={()=>setHomeExtraExpenses(a=>a.filter((_,j)=>j!==i))} className="mt-1 text-[10px] text-red-400">이 비용 삭제</button></div>)}<button type="button" onClick={()=>setHomeExtraExpenses(a=>[...a,{category:'고객 사은품',amount:'',memo:''}])} className="mt-2 text-xs font-semibold text-emerald-700">+ 영업비용 추가</button></div>}
 
             <label className="mt-4 flex items-center gap-2 rounded-xl bg-gray-50 p-3 text-sm text-gray-600">
               <input
