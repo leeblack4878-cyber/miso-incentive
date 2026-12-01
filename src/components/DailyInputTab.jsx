@@ -50,7 +50,7 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
   const [homeCustomerName, setHomeCustomerName] = useState('');
   const [homeNetworkType, setHomeNetworkType] = useState('');
   const [homeInternet,setHomeInternet]=useState(false);
-  const [homeInternetPlan,setHomeInternetPlan]=useState('');
+  const [homeInternetPlan,setHomeInternetPlan]=useState('premiumSafe');
   const [homeInternetSpeed,setHomeInternetSpeed]=useState(''); // 100 | 500 | 1g
   const [homeMobileSimul,setHomeMobileSimul]=useState('none'); // none | newChange | mnp | usedMnp
   const [homeMainTv,setHomeMainTv]=useState(false);
@@ -440,7 +440,7 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
     setHomeOrderDraft({ unified:true, label:'홈 실적 입력' });
     setHomeCustomerName('');
     setHomeNetworkType('');
-    setHomeInternet(false);setHomeNovemberChecks({}); setHomeInternetSpeed('');setHomeInternetPlan(''); setHomeMobileSimul('none'); setHomeMainTv(false); setHomeMainTvPlan(''); setHomeSubTv(false); setHomeSubTvType(''); setHomeSmartHome(false);setHomeSmartHomeKind('standard');
+    setHomeInternet(false);setHomeNovemberChecks({}); setHomeInternetSpeed('');setHomeInternetPlan('premiumSafe'); setHomeMobileSimul('none'); setHomeMainTv(false); setHomeMainTvPlan(''); setHomeSubTv(false); setHomeSubTvType(''); setHomeSmartHome(false);setHomeSmartHomeKind('standard');
     setHomeDirectComplete(false);
     setHomeActualCompleteDate('');
     setHomePlannedDate('');
@@ -455,7 +455,7 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
     const hasInput=!!(homeOrderDraft?.editing||homeCustomerName.trim()||homeNetworkType||homeInternet||homeMainTv||homeSubTv||homeSmartHome||homeMobileSimul!=='none'||homePlannedDate||homeCustomTitle.trim()||homeExtraPromises.length||homeExpenseOpen);
     if(hasInput&&!await showAppConfirm({title:'홈 입력을 닫을까요?',message:'아직 등록하지 않은 작성 내용은 사라집니다.',confirmLabel:'작성 내용 버리기',tone:'warning'}))return;
     setHomeOrderDraft(null);setEditingHomeSales([]);setLegacyConversion(null);
-    setHomeCustomerName('');setHomeNetworkType('');setHomeInternet(false);setHomeNovemberChecks({});setHomeInternetSpeed('');setHomeInternetPlan('');setHomeMainTv(false);setHomeMainTvPlan('');setHomeSubTv(false);setHomeSubTvType('');setHomeSmartHome(false);setHomeSmartHomeKind('standard');setHomeMobileSimul('none');setHomeDirectComplete(false);setHomeActualCompleteDate('');setHomePlannedDate('');
+    setHomeCustomerName('');setHomeNetworkType('');setHomeInternet(false);setHomeNovemberChecks({});setHomeInternetSpeed('');setHomeInternetPlan('premiumSafe');setHomeMainTv(false);setHomeMainTvPlan('');setHomeSubTv(false);setHomeSubTvType('');setHomeSmartHome(false);setHomeSmartHomeKind('standard');setHomeMobileSimul('none');setHomeDirectComplete(false);setHomeActualCompleteDate('');setHomePlannedDate('');
   };
 
   const submitHomeOrder = async () => {
@@ -620,7 +620,7 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
       setToast({id:resultId,source:'home',kind:'normal',customerName:customer,label:products.map(p=>p.label).join(' + '),title:activeTeamSupport?'지원 홈 판매 등록 완료':'홈 판매 등록 완료',sub:activeTeamSupport?`${displayStoreName(teamSupportStore)} 팀 실적 전용${homeDirectComplete?'으로 반영했어요':' · 설치완료 후 반영돼요'}`:(homeDirectComplete?'설치완료 실적으로 반영했어요':'설치대기로 등록했어요'),promiseCount:homePromiseRows.length,customerSaleId:primarySaleId,pointDelta:0,teamOnly:activeTeamSupport});
       if(activeTeamSupport)resetTeamSupportSelection();
       setTimeout(()=>setToast(t=>t?.id===resultId?null:t),10000);
-      setHomeOrderDraft(null); setEditingHomeSales([]); setLegacyConversion(null); setHomeCustomerName(''); setHomeNetworkType(''); setHomeInternetSpeed('');setHomeInternetPlan(''); setHomeMobileSimul('none');
+      setHomeOrderDraft(null); setEditingHomeSales([]); setLegacyConversion(null); setHomeCustomerName(''); setHomeNetworkType(''); setHomeInternetSpeed('');setHomeInternetPlan('premiumSafe'); setHomeMobileSimul('none');
       await onHomeOrdersChanged?.();
       setTimeout(loadDaySales,150);
     }catch(e){ showAppToast(friendlyError(e),{tone:'error',title:'홈 상품 등록 실패'}); }
@@ -1032,7 +1032,7 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
       setHomeInternet(compatOrders.some(o=>['homeOnly','homeTv','internet100','internet500','internet1g'].includes(o.product_type)));
       const speedFromOrders=compatOrders.some(o=>o.product_type==='internet1g')?'1g':compatOrders.some(o=>o.product_type==='internet500')?'500':compatOrders.some(o=>o.product_type==='internet100')?'100':'';
       setHomeInternetSpeed(meta0.internetSpeed||speedFromOrders||'');
-      setHomeInternetPlan((homeSales||[]).find(s=>s.source_meta?.internetPlan)?.source_meta.internetPlan||'');
+      setHomeInternetPlan((homeSales||[]).find(s=>s.source_meta?.internetPlan)?.source_meta.internetPlan||'premiumSafe');
       const simulFromOrders=compatOrders.some(o=>o.product_type==='simulUsedMnp')?'usedMnp':compatOrders.some(o=>o.product_type==='simulMnp')?'mnp':compatOrders.some(o=>o.product_type==='simulNewChange')?'newChange':'none';
       setHomeMobileSimul(meta0.mobileSimul||simulFromOrders||'none');
       setHomeMainTv(compatOrders.some(o=>o.product_type==='homeTv'));
@@ -2252,12 +2252,12 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
               <div className="text-xs font-semibold text-gray-600 mb-2">3. 판매 상품 <span className="font-normal text-gray-400">· 상품을 누른 뒤 바로 세부 선택</span></div>
               <div className="space-y-2">
                 <div className={`rounded-xl border p-2.5 ${homeInternet?'border-brand-300 bg-brand-50/50':'border-gray-200 bg-white'}`}>
-                  <button type="button" onClick={()=>{if(homeInternet){setHomeInternet(false);setHomeNovemberChecks({});setHomeInternetSpeed('');setHomeInternetPlan('');setHomeMainTv(false);setHomeMainTvPlan('')}else setHomeInternet(true)}} className="w-full flex items-center justify-between text-sm font-bold"><span className={homeInternet?'text-brand-700':'text-gray-600'}>{homeInternet?'✓ ':''}인터넷</span>{homeInternetSpeed&&<span className="text-xs text-brand-600">{{100:'100MB',500:'500MB','1g':'1GB'}[homeInternetSpeed]}</span>}</button>
+                  <button type="button" onClick={()=>{if(homeInternet){setHomeInternet(false);setHomeNovemberChecks({});setHomeInternetSpeed('');setHomeInternetPlan('premiumSafe');setHomeMainTv(false);setHomeMainTvPlan('')}else setHomeInternet(true)}} className="w-full flex items-center justify-between text-sm font-bold"><span className={homeInternet?'text-brand-700':'text-gray-600'}>{homeInternet?'✓ ':''}인터넷</span>{homeInternetSpeed&&<span className="text-xs text-brand-600">{{100:'100MB',500:'500MB','1g':'1GB'}[homeInternetSpeed]}</span>}</button>
                   {homeInternet&&!homeInternetSpeed&&<div className="grid grid-cols-3 gap-2 mt-2">{[['100','100MB'],['500','500MB'],['1g','1GB']].map(([k,l])=><button key={k} type="button" onClick={()=>setHomeInternetSpeed(k)} className="py-2.5 rounded-lg border border-brand-200 bg-white text-xs font-bold text-brand-700">{l}</button>)}</div>}
                   {homeInternet&&september18HomeApplication(`${month}-${selectedDay}`)&&<div className="mt-2 text-[10px] leading-relaxed text-gray-500">9/18~9/21 청약·9월 설치 완료: 500MB 이상 + 방송패스(첫 달 유지). 소호는 프리미엄 이상 TV. 조건 충족 1~2건은 가정망 건당 10만원, 3건 이상은 전체 건당 15만원. 소호는 건수만 인정하며 MNP 동시판매 시 가정망 건당 10만원 추가.</div>}
             {month==='2026-10'&&Number(selectedDay)>=23&&Number(selectedDay)<=26&&<div className="mt-2 rounded-xl bg-brand-50 px-3 py-2 text-xs text-brand-700">10/23~26 청약·10월 설치 완료. 인터넷500MB↑+메인TV(소호 포함): 개인1건10만원/2건↑전체15만원, MNP동시판매+5만원. 가정망TV프리:1건2만원/2~3건3만원/4건↑전체5만원.</div>}
             {month==='2026-10'&&Number(selectedDay)>=2&&Number(selectedDay)<=5&&<div className="mt-2 rounded-xl bg-brand-50 px-3 py-2 text-xs text-brand-700">10/2~5 주말 홈 · 500MB 이상 인터넷+TV, 10월 내 설치 완료. 개인 1건 10만원, 2건 이상은 모든 인정 건에 건당 15만원 추가(소호 포함). 부셋탑은 별도 건수로 세지 않아요.</div>}
-                  {homeInternet&&inDecemberGoodStart(`${month}-${selectedDay}`)&&<label className="block mt-2 text-xs text-gray-600">홈 굿스타트 인터넷 요금제<select aria-label="홈 굿스타트 인터넷 요금제" value={homeInternetPlan} onChange={e=>setHomeInternetPlan(e.target.value)} className="mt-1 w-full rounded-lg border bg-white p-2"><option value="">미확인 · 추가금 확인 대기</option><option value="premiumSafe">프리미엄 안심 보상</option><option value="other">그 외 요금제 · 굿스타트 제외</option></select><span className="block mt-1 text-[10px] leading-relaxed">12/1~10 청약·12월 설치 완료, 500MB↑+메인TV. 개인 1/2/3/4건↑ 달성 시 전체 건당 5/10/15/20만원(소호 포함). TV 첫달 유지 조건.</span></label>}
+                  {homeInternet&&inDecemberGoodStart(`${month}-${selectedDay}`)&&<label className="block mt-2 text-xs text-gray-600">홈 굿스타트 인터넷 요금제<select aria-label="홈 굿스타트 인터넷 요금제" value={homeInternetPlan} onChange={e=>setHomeInternetPlan(e.target.value)} className="mt-1 w-full rounded-lg border bg-white p-2"><option value="premiumSafe">프리미엄 안심 보상</option><option value="other">그 외 요금제 · 굿스타트 제외</option></select><span className="block mt-1 text-[10px] leading-relaxed">12/1~10 청약·12월 설치 완료, 500MB↑+메인TV. 개인 1/2/3/4건↑ 달성 시 전체 건당 5/10/15/20만원(소호 포함). TV 첫달 유지 조건.</span></label>}
                   {homeInternet&&homeInternetSpeed&&<button type="button" onClick={()=>setHomeInternetSpeed('')} className="mt-1 text-[10px] font-semibold text-gray-400">속도 변경</button>}
                 </div>
                 <div className={`rounded-xl border p-2.5 ${homeMainTv?'border-brand-300 bg-brand-50/50':'border-gray-200 bg-white'}`}>

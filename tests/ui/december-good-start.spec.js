@@ -23,11 +23,14 @@ for(const width of [320,390])test(`${width}px good start plan explicitly selecte
  const dialog=page.getByRole('dialog',{name:'홈 실적 입력',exact:true});
  await dialog.getByPlaceholder('고객명을 입력해주세요').fill('굿스타트고객');await dialog.getByRole('button',{name:'가정망',exact:true}).click();
  await dialog.getByRole('button',{name:'인터넷',exact:true}).click();await dialog.getByRole('button',{name:'500MB',exact:true}).click();
- await expect(dialog.getByLabel('홈 굿스타트 인터넷 요금제',{exact:true})).toHaveValue('');
- await dialog.getByLabel('홈 굿스타트 인터넷 요금제',{exact:true}).selectOption('premiumSafe');
+ const plan=width===320?'premiumSafe':'other';
+ await expect(dialog.getByLabel('홈 굿스타트 인터넷 요금제',{exact:true})).toHaveValue('premiumSafe');
+ await expect(dialog.getByLabel('홈 굿스타트 인터넷 요금제',{exact:true}).locator('option')).toHaveCount(2);
+ await expect(dialog.getByLabel('홈 굿스타트 인터넷 요금제',{exact:true}).locator('option').filter({hasText:'미확인'})).toHaveCount(0);
+ if(plan==='other')await dialog.getByLabel('홈 굿스타트 인터넷 요금제',{exact:true}).selectOption('other');
  await dialog.getByRole('button',{name:'TV(주)',exact:true}).click();await dialog.getByRole('button',{name:'방송패스',exact:true}).click();
  await dialog.getByRole('button',{name:'등록',exact:true}).click();await expect(dialog).toHaveCount(0);
  expect(saved.p_orders.map(r=>r.product_type).sort()).toEqual(['homeTv','internet500']);
- expect(saved.p_orders.every(r=>r.status==='pending')).toBe(true);expect(saved.p_sales.every(r=>r.source_meta.internetPlan==='premiumSafe')).toBe(true);
+ expect(saved.p_orders.every(r=>r.status==='pending')).toBe(true);expect(saved.p_sales.every(r=>r.source_meta.internetPlan===plan)).toBe(true);
  expect(saved.p_orders.every(r=>r.source_work_date==='2026-12-01')).toBe(true);
 });
