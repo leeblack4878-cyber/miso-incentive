@@ -1253,6 +1253,8 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
     if(mobileSubmitGuardRef.current)return;
     mobileSubmitGuardRef.current=true;
     setMobileSaleSaving(true);
+    trackSaleSave(authUser?.id,'mobile','attempt');
+    let saved=false;
 
     try{
       if(pendingRef.current || flushBusyRef.current || saveState==='pending')throw new Error('일일 입력 저장이 끝난 뒤 다시 등록해주세요.');
@@ -1312,9 +1314,9 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
       setMobileSaleKind('normal');
       setMobileSpecialPolicyId('');
       setMobileSpecialExceptionAmount('');
-      await loadDaySales();
       await onSalesChanged?.();
       if(activeTeamSupport)await onTeamCreditSaved?.();
+      await loadDaySales();
     }catch(e){
       if(saved){setMobileSaleDraft(null);setEditingSale(null);setLegacyConversion(null);setEditingCompletedTaskCount(0);}
       else trackSaleSave(authUser?.id,'mobile','failure');
