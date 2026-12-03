@@ -1227,7 +1227,7 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
     if(mobileSaleKind!=='normal'&&mobileSpecialPolicyId&&isConfirmedMonthlyPolicy(month)){
       const outcome=calculateMonthlySpecialSale({policyKey:mobileSpecialPolicyId,planDetail,vasKeys:mobileVasKeys,planGroup:septemberPlanGroup(mobileSaleDraft.ci),strategicPoints:mobileStrategicPoint({month,strategicPlan:!!mobileStrategicPlan,vasKeys:mobileVasKeys,bundleVasMap:mobileBundleVasMap}),saleDate,saleType:septemberMobileSaleType(mobileSaleDraft.ri),ri:mobileSaleDraft.ri});
       if(!selectedSpecial||!outcome.dateEligible||!outcome.typeEligible)return showAppToast('선택한 정책의 개통일과 가입 구분을 확인해주세요.',{tone:'error'});
-      if((mobileSaleKind==='incentive_unpaid'||selectedSpecial.november||selectedSpecial.stock||selectedSpecial.revision16||selectedSpecial.revision23)&&!outcome.eligible)return showAppToast(selectedSpecial.conditionLabel||'아이폰18 사전예약 특가는 115군 이상(청소년85 인정)·전략포인트 2P 이상이어야 해요.',{tone:'error'});
+      if((mobileSaleKind==='incentive_unpaid'||selectedSpecial.november||selectedSpecial.december||selectedSpecial.stock||selectedSpecial.revision16||selectedSpecial.revision23)&&!outcome.eligible)return showAppToast(selectedSpecial.conditionLabel||'아이폰18 사전예약 특가는 115군 이상(청소년85 인정)·전략포인트 2P 이상이어야 해요.',{tone:'error'});
     }
     const allowedSecondKeys=new Set([...allowedSecondVas(config.vas||DEFAULT_VAS).map(x=>x.key),'vasNone']);
     const invalidSecondVas=Object.entries(mobileBundleVasMap||{}).flatMap(([bundle,keys])=>(keys||[]).filter(k=>!allowedSecondKeys.has(k)).map(k=>({bundle,key:k})));
@@ -1307,16 +1307,14 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
       }else if(!legacyConversion){commitMobileOne(meta.ri,meta.ci,{...feedbackMeta,savedDay:result.daily_data});}
       else showAppToast('이전 실적을 고객별 판매 내역으로 전환했어요.');
       setEditingSale(null);setEditingCompletedTaskCount(0);
-      await onSalesChanged?.();
-      if(activeTeamSupport)await onTeamCreditSaved?.();
-
-
-      await loadDaySales();
       setMobileSaleDraft(null);
       setLegacyConversion(null);
       setMobileSaleKind('normal');
       setMobileSpecialPolicyId('');
       setMobileSpecialExceptionAmount('');
+      await loadDaySales();
+      await onSalesChanged?.();
+      if(activeTeamSupport)await onTeamCreditSaved?.();
     }catch(e){
       if(saved){setMobileSaleDraft(null);setEditingSale(null);setLegacyConversion(null);setEditingCompletedTaskCount(0);}
       else trackSaleSave(authUser?.id,'mobile','failure');
