@@ -1,3 +1,4 @@
+import ScreenLoader from './components/ScreenLoader';
 import DecemberGoodStartSummary from './components/DecemberGoodStartSummary';
 import EmployeeQualityReviewPanel from './components/EmployeeQualityReviewPanel';
 import {novemberWeekendHome} from './novemberWeekendPolicy';
@@ -3183,7 +3184,7 @@ function SpotAdmin({ authUserId, isFullAdmin, month }) {
       </div>)}</div>
     </div>}
 
-    {isFullAdmin&&!septemberLocked&&<React.Suspense fallback={<div className="p-4 text-sm">특판 승인 화면을 불러오는 중…</div>}><SpecialSalePolicyAdmin authUserId={authUserId} won={won} fmtInputNumber={fmtInputNumber} notifyEmployee={notifyEmployee} /></React.Suspense>}
+    {isFullAdmin&&!septemberLocked&&<ScreenLoader fallback={<div className="p-4 text-sm">특판 승인 화면을 불러오는 중…</div>}><SpecialSalePolicyAdmin authUserId={authUserId} won={won} fmtInputNumber={fmtInputNumber} notifyEmployee={notifyEmployee} /></ScreenLoader>}
 
     {false&&<div className="bg-white border rounded-xl overflow-hidden">
       <div className="px-4 py-3 border-b"><div className="font-bold text-sm">직원 스팟 검토</div><div className="text-xs text-gray-400">직접 입력 건은 수정 후 승인하세요.</div></div>
@@ -3678,7 +3679,7 @@ function EmployeeView({ tab, setTab, months, month, setMonth, draft, setDraft, c
           )}
 
 
-          <React.Suspense fallback={<DeferredAdminPanelFallback label="실적입력"/>}><DailyInputTab
+          <ScreenLoader fallback={<DeferredAdminPanelFallback label="실적입력"/>}><DailyInputTab
             month={month}
             dailyDays={dailyDays}
             saveDailyDay={saveDailyDay}
@@ -3697,7 +3698,7 @@ function EmployeeView({ tab, setTab, months, month, setMonth, draft, setDraft, c
             onHomeOrdersChanged={onHomeOrdersChanged}
             onSalesChanged={onSalesChanged}
             authUser={authUser}
-          /></React.Suspense>
+          /></ScreenLoader>
 
           <div className="mt-4">
             <SalesExpensePanel won={won} fmtInputNumber={fmtInputNumber}
@@ -3721,18 +3722,18 @@ function EmployeeView({ tab, setTab, months, month, setMonth, draft, setDraft, c
               {months.map(m=><option key={m} value={m}>{monthLabel(m)}</option>)}
             </select>
           </div>
-          <React.Suspense fallback={<DeferredAdminPanelFallback label="매장 공용 달력"/>}><StoreCalendar
+          <ScreenLoader fallback={<DeferredAdminPanelFallback label="매장 공용 달력"/>}><StoreCalendar
             userId={authUser?.id} month={month} onMonthChange={setMonth}
             initialTab={customerCareMode} onTabChange={setCustomerCareMode}
             promiseTools={<CustomerCareManager userId={viewedUserId} month={month} navIntent={careNavIntent}
               homeProps={{userId:viewedUserId,month,locked:monthLocked||policyInputBlocked,dailyDays,saveDailyDay,onTeamCreditSaved,onHomeOrdersChanged:async()=>{await onHomeOrdersChanged?.();window.dispatchEvent(new CustomEvent('home-orders-changed'));}}}/>}
             obTools={({quickEntryId})=><ObActivityPanel userId={authUser?.id} quickEntryId={quickEntryId}/>}
-          /></React.Suspense>
+          /></ScreenLoader>
         </div>
       )}
 
       {tab === 'evaluation' && (
-        <React.Suspense fallback={<DeferredAdminPanelFallback label="평가·급여"/>}><EvaluationTab month={month} employee={(competitionRows||[]).find(e=>e.id===viewedUserId)||currentEmp} config={config} isManagerView={false} authUserId={authUser?.id} /></React.Suspense>
+        <ScreenLoader fallback={<DeferredAdminPanelFallback label="평가·급여"/>}><EvaluationTab month={month} employee={(competitionRows||[]).find(e=>e.id===viewedUserId)||currentEmp} config={config} isManagerView={false} authUserId={authUser?.id} /></ScreenLoader>
       )}
 
       {tab === 'history' && (
@@ -3747,7 +3748,7 @@ function EmployeeView({ tab, setTab, months, month, setMonth, draft, setDraft, c
           <EmployeeHeadOfficeComparison userId={viewedUserId} month={month} mergedDraft={mergedDraft} pay={pay} config={config} />
 
           <MyInputSummary userId={currentEmp?.id||authUser?.id} month={month} config={config} />
-          <React.Suspense fallback={null}><MobilePlanSummary month={month} employees={[{id:currentEmp?.id||authUser?.id}]} personal scopeLabel="개인"/></React.Suspense>
+          <ScreenLoader fallback={null}><MobilePlanSummary month={month} employees={[{id:currentEmp?.id||authUser?.id}]} personal scopeLabel="개인"/></ScreenLoader>
 
           <div className="bg-white rounded-xl border border-gray-100 overflow-hidden divide-y divide-gray-50">
             <RowKV label="영업 활동 지원 정책" value={won(pay.tenurePay)} />
@@ -3850,7 +3851,7 @@ function EmployeeView({ tab, setTab, months, month, setMonth, draft, setDraft, c
             { key: 'evaluation', label: '평가', icon: ClipboardCheck },
             { key: 'history', label: '내역', icon: History },
           ].map((n) => (
-            <button key={n.key} aria-current={tab===n.key?'page':undefined} onClick={() => setTab(n.key)} className={`flex flex-col items-center gap-0.5 py-2.5 text-[11px] ${n.key === 'customerCare' ? 'customer-care-nav whitespace-nowrap' : ''} ${tab === n.key ? 'text-brand-700' : 'text-gray-400'}`}>
+            <button key={n.key} data-usage-screen={n.key==='customerCare'?'customer_care':n.key} aria-current={tab===n.key?'page':undefined} onClick={() => setTab(n.key)} className={`flex flex-col items-center gap-0.5 py-2.5 text-[11px] ${n.key === 'customerCare' ? 'customer-care-nav whitespace-nowrap' : ''} ${tab === n.key ? 'text-brand-700' : 'text-gray-400'}`}>
               <n.icon size={18} />{n.label}
             </button>
           ))}
@@ -5527,9 +5528,9 @@ function AdminView({ adminTab, setAdminTab, months, month, setMonth, rows, ranki
             config={config} mode="admin" testPrefix="admin" loadStoreGoals onEditGoals={()=>setAdminTab('storeGoals')}
           ><span className="text-xs text-gray-500 shrink-0">{dashboardEmployees.length}명</span></PerformanceCard>
 
-          <React.Suspense fallback={null}><CompanyRevenue month={month} authUserId={authUserId}/></React.Suspense>
+          <ScreenLoader fallback={null}><CompanyRevenue month={month} authUserId={authUserId}/></ScreenLoader>
 
-          <React.Suspense fallback={null}><MobilePlanSummary month={month} employees={performanceEmployees} branches={dashboardBranches} scopeLabel={dashboardLabel}/></React.Suspense>
+          <ScreenLoader fallback={null}><MobilePlanSummary month={month} employees={performanceEmployees} branches={dashboardBranches} scopeLabel={dashboardLabel}/></ScreenLoader>
 
           <details data-testid="dashboard-calendar" className="bg-white rounded-xl border border-gray-100">
             <summary className="cursor-pointer px-4 py-3 text-sm font-bold text-gray-800">날짜별 성과 달력</summary>
@@ -5587,9 +5588,9 @@ function AdminView({ adminTab, setAdminTab, months, month, setMonth, rows, ranki
       )}
 
       {adminTab === 'performance' && <ComparisonView rows={rows} />}
-      {adminTab === 'evaluation' && <React.Suspense fallback={<DeferredAdminPanelFallback label="평가·급여"/>}><EvaluationTab month={month} config={config} isManagerView={true} canFinalApprove={isFullAdmin} employees={employees} rows={rankingRows||rows} authUserId={authUserId} canSwitchStores={canSwitchStores} loginBranch={loginBranch} /></React.Suspense>}
-      {adminTab === 'managerPayroll' && <React.Suspense fallback={<DeferredAdminPanelFallback label="평가·급여"/>}><ManagerPayrollPanel month={month} employees={employees} rows={rankingRows||rows} authUserId={authUserId} canSwitchStores={canSwitchStores} loginBranch={loginBranch} /></React.Suspense>}
-      {adminTab === 'customerCareAdmin' && <React.Suspense fallback={<DeferredAdminPanelFallback label="매장 공용 달력"/>}><StoreCalendar userId={authUserId} month={month} onMonthChange={setMonth} initialTab={adminCareMode} onTabChange={setAdminCareMode} promiseTools={<AdminCustomerCareOverview employees={employees} month={month} initialFilter={customerCareFilter}/>} obTools={<ObActivityPanel admin userId={authUserId} employees={employees}/>}/></React.Suspense>}
+      {adminTab === 'evaluation' && <ScreenLoader fallback={<DeferredAdminPanelFallback label="평가·급여"/>}><EvaluationTab month={month} config={config} isManagerView={true} canFinalApprove={isFullAdmin} employees={employees} rows={rankingRows||rows} authUserId={authUserId} canSwitchStores={canSwitchStores} loginBranch={loginBranch} /></ScreenLoader>}
+      {adminTab === 'managerPayroll' && <ScreenLoader fallback={<DeferredAdminPanelFallback label="평가·급여"/>}><ManagerPayrollPanel month={month} employees={employees} rows={rankingRows||rows} authUserId={authUserId} canSwitchStores={canSwitchStores} loginBranch={loginBranch} /></ScreenLoader>}
+      {adminTab === 'customerCareAdmin' && <ScreenLoader fallback={<DeferredAdminPanelFallback label="매장 공용 달력"/>}><StoreCalendar userId={authUserId} month={month} onMonthChange={setMonth} initialTab={adminCareMode} onTabChange={setAdminCareMode} promiseTools={<AdminCustomerCareOverview employees={employees} month={month} initialFilter={customerCareFilter}/>} obTools={<ObActivityPanel admin userId={authUserId} employees={employees}/>}/></ScreenLoader>}
       {adminTab === 'homeCare' && <AdminHomeCare employees={employees} month={month} />}
       {adminTab === 'performanceApproval' && <div className="space-y-4"><PerformanceResetApprovals key={month} month={month} employees={employees} authUserId={authUserId} locked={monthLocked||policyInputBlocked}/><PerformanceCheckPanel month={month} rows={rows} dailyRecords={dailyRecords} employees={employees} /></div>}
       {adminTab === 'dailyBriefing' && canViewDailyBriefing && <DailyBriefingPanel month={month} rows={rankingRows||rows} dailyRecords={dailyRecords} employees={employees} authUserId={authUserId} config={config} />}
@@ -5600,22 +5601,22 @@ function AdminView({ adminTab, setAdminTab, months, month, setMonth, rows, ranki
       {adminTab === 'settlement' && isFullAdmin && <>{month>='2026-12'&&<EmployeeQualityReviewPanel month={month} employees={employees}/>}<SettlementReview month={month} rows={rows} employees={employees} config={config} authUserId={authUserId} /></>}
       {adminTab === 'calculationAudit' && isFullAdmin && <CalculationAuditPanel month={month} rows={rows} />}
       {adminTab === 'history' && <HistoryTab employees={employees} month={month} config={config} />}
-      {adminTab === 'hqStructure' && canViewHqStructure && <React.Suspense fallback={<DeferredAdminPanelFallback label="본사 구조정책"/>}><HqStructurePolicyView month={month} employeeIds={(rankingRows||rows).map(row=>row.id)} authUserId={authUserId} stores={stores} payrollRows={rankingRows||rows} payrollError={payrollError} /></React.Suspense>}
+      {adminTab === 'hqStructure' && canViewHqStructure && <ScreenLoader fallback={<DeferredAdminPanelFallback label="본사 구조정책"/>}><HqStructurePolicyView month={month} employeeIds={(rankingRows||rows).map(row=>row.id)} authUserId={authUserId} stores={stores} payrollRows={rankingRows||rows} payrollError={payrollError} /></ScreenLoader>}
 
       {adminTab === 'employees' && (
         <EmployeeManager employees={managementEmployees||employees} addEmployee={addEmployee} updateEmployee={updateEmployee} removeEmployee={removeEmployee} stores={stores} addStore={addStore} removeStore={removeStore} authUserId={authUserId} month={month} employeeGoalMap={employeeGoalMap} employeeGoalsLoading={employeeGoalsLoading} refreshEmployeeGoals={refreshEmployeeGoals} />
       )}
 
       {adminTab === 'policyHistory' && isFullAdmin && (
-        <React.Suspense fallback={<DeferredAdminPanelFallback label="정책 히스토리"/>}><PolicyHistory /></React.Suspense>
+        <ScreenLoader fallback={<DeferredAdminPanelFallback label="정책 히스토리"/>}><PolicyHistory /></ScreenLoader>
       )}
 
       {adminTab === 'rates' && isFullAdmin && (
-        <React.Suspense fallback={<DeferredAdminPanelFallback label="지급 기준"/>}><RatesManager config={config} persistConfig={persistConfig} readOnly={isPolicyConfigReadOnly(month)} month={month} /></React.Suspense>
+        <ScreenLoader fallback={<DeferredAdminPanelFallback label="지급 기준"/>}><RatesManager config={config} persistConfig={persistConfig} readOnly={isPolicyConfigReadOnly(month)} month={month} /></ScreenLoader>
       )}
 
       {adminTab === 'permissions' && canManagePermissions && (
-        <React.Suspense fallback={<DeferredAdminPanelFallback label="권한 관리"/>}><PermissionsManager employees={employees} /></React.Suspense>
+        <ScreenLoader fallback={<DeferredAdminPanelFallback label="권한 관리"/>}><PermissionsManager employees={employees} /></ScreenLoader>
       )}
       <AdminBottomNavigation sections={ADMIN_SECTIONS} activeSection={activeAdminSection} onSelect={key=>setAdminTab(TABS.find(tab=>tab.section===key)?.key||'dashboard')} />
     </div>
@@ -6007,11 +6008,11 @@ function EmployeeManager({ employees, addEmployee, updateEmployee, removeEmploye
 
   return (
     <div className="max-w-2xl space-y-4">
-      <React.Suspense fallback={<DeferredAdminPanelFallback label="직원 관리 도구"/>}>
+      <ScreenLoader fallback={<DeferredAdminPanelFallback label="직원 관리 도구"/>}>
         <PendingApprovals />
         <ProfileEditRequests />
         <PasswordResetAdmin authUserId={authUserId}/>
-      </React.Suspense>
+      </ScreenLoader>
       <Section title="매장 관리" sub={`${stores.length}개 매장`} defaultOpen>
         <div className="p-3 flex gap-2">
           <input placeholder="새 매장명 (예: 동명_매장명)" value={newStore} onChange={(e) => setNewStore(e.target.value)} className="flex-1 border border-gray-200 rounded-lg px-2.5 py-1.5 text-sm" />

@@ -68,3 +68,18 @@ test('second review: all home grade thresholds retain exact voucher deductions a
   assert.equal(api.calculateHomePolicyFromOrders(rows,config).gradePay,(gross-voucher)*count);
  }
 });
+
+test('S937 is December-only and pays 300,000 for MNP or 200,000 for device changes',()=>{
+ const rows=DECEMBER_SPECIAL_SALES.filter(p=>p.model==='S937');
+ assert.deepEqual(rows.map(p=>[p.saleType,p.additionalAmount]),[['MNP',300000],['기기변경',200000]]);
+ for(const p of rows){
+  const args={policyKey:p.key,saleDate:'2026-12-01',saleType:p.saleType,strategicPoints:2,planDetail:{key:'general_115',type:'general'}};
+  assert.equal(calculateMonthlySpecialSale(args).additionalAmount,p.additionalAmount);
+  assert.equal(calculateMonthlySpecialSale({...args,saleType:'010 신규'}).additionalAmount,0);
+  assert.ok(!calculateMonthlySpecialSale({...args,saleDate:'2026-11-30'})?.additionalAmount);
+  for(const home of [true,false])for(const points of [2,1.99]){
+   const meta={ri:p.saleType==='MNP'?1:4,ci:0,specialPolicy:{replacementAmount:p.additionalAmount}};
+   assert.equal(paid(meta,{home,points}).pay.specialReplacementPay,p.additionalAmount*(home&&points>=2?1:.5));
+  }
+ }
+});

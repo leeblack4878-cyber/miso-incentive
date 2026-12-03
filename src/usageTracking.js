@@ -22,10 +22,13 @@ export async function trackUsageEvent(input = {}) {
   if (!payload) return false;
   const dedupeKey = `miso-usage:${payload.user_id}:${payload.role}:${payload.screen_key}:${payload.feature_key || 'view'}`;
   try {
-    const now = Date.now();
-    const previous = Number(sessionStorage.getItem(dedupeKey) || 0);
-    if (now - previous < DEDUPE_MS) return false;
-    sessionStorage.setItem(dedupeKey, String(now));
+    const saveOutcome = /^(mobile|home)_save_(attempt|success|failure)$/.test(payload.feature_key || '');
+    if (!saveOutcome) {
+      const now = Date.now();
+      const previous = Number(sessionStorage.getItem(dedupeKey) || 0);
+      if (now - previous < DEDUPE_MS) return false;
+      sessionStorage.setItem(dedupeKey, String(now));
+    }
     const { error } = await supabase.from('app_usage_events').insert(payload);
     if (error) throw error;
     return true;
@@ -74,6 +77,11 @@ const MANAGER_SCREENS = {
   '권한 관리': 'permissions',
 };
 
+export function trackSaleSave(userId, kind, stage) {
+  if (!['mobile', 'home'].includes(kind) || !['attempt', 'success', 'failure'].includes(stage)) return;
+  void trackUsageEvent({ userId, role: 'employee', screenKey: 'employee_daily', featureKey: kind + '_save_' + stage });
+}
+
 export function startUsageTracking({ userId, role }) {
   const manager = role === 'manager';
   const screens = manager ? MANAGER_SCREENS : EMPLOYEE_SCREENS;
@@ -83,7 +91,7 @@ export function startUsageTracking({ userId, role }) {
     const button = event.target?.closest?.('button');
     if (!button) return;
     const label = String(button.textContent || '').replace(/\s+/g, ' ').trim();
-    const key = screens[label];
+    const key = !manager && button.dataset.usageScreen ? button.dataset.usageScreen : screens[label];
     if (!key) return;
     trackUsageEvent({ userId, role, screenKey: `${manager ? 'manager' : 'employee'}_${key}` });
   };

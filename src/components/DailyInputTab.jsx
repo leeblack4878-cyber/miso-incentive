@@ -1,3 +1,4 @@
+import {trackSaleSave} from '../usageTracking';
 import {saleDraftKey} from '../saleFormDrafts';
 import useSaleFormDrafts from './useSaleFormDrafts';
 import {searchParentSales} from '../inputChoices';
@@ -552,12 +553,12 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
     }
 
     let linkedCustomerId=null;
-    try { linkedCustomerId=await ensureCustomer(currentEmp.id,customer,sourceWorkDate); }
-    catch(e){ return showLegacyAlert(`고객 저장 실패: ${friendlyError(e)}`); }
-
     homeSubmitGuardRef.current=true;
     setHomeOrderSaving(true);
-    try{
+    trackSaleSave(authUser?.id,'home','attempt');
+    let saved=false;
+    try {
+      linkedCustomerId=await ensureCustomer(currentEmp.id,customer,sourceWorkDate);
       const appliedAt=new Date(`${sourceWorkDate}T12:00:00`).toISOString();
       let workingDay=normalizeDay(day);
       let replacedSaleIds=[];
@@ -643,6 +644,8 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
       if(atomicError)throw atomicError;
       if(atomicResult&&Number(atomicResult.sale_count)>0&&!homeOrderDraft?.editing&&!legacyConversion)formDrafts.clear('home');
       if(Number(atomicResult?.order_count)!==products.length||Number(atomicResult?.sale_count)!==products.length)throw new Error('홈 저장 결과를 확인하지 못했어요.');
+      saved=true;
+      trackSaleSave(authUser?.id,'home','success');
       if(shouldSaveDaily){setDay(normalizeDay(workingDay));setSaveState('saved');}
       if(activeTeamSupport)await onTeamCreditSaved?.();
 
@@ -654,7 +657,11 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
       setHomeOrderDraft(null); setEditingHomeSales([]); setLegacyConversion(null); setHomeCustomerName(''); setHomeNetworkType(''); setHomeInternetSpeed('');setHomeInternetPlan('premiumSafe'); setHomeMobileSimul('none');
       await onHomeOrdersChanged?.();
       setTimeout(loadDaySales,150);
-    }catch(e){ showAppToast(friendlyError(e),{tone:'error',title:'홈 상품 등록 실패'}); }
+    }catch(e){
+      if(saved){setHomeOrderDraft(null);setEditingHomeSales([]);setLegacyConversion(null);}
+      else trackSaleSave(authUser?.id,'home','failure');
+      showAppToast(friendlyError(e),{tone:'error',title:saved?'홈 저장 완료 · 화면 갱신 실패':'홈 상품 등록 실패'});
+    }
     finally{ homeSubmitGuardRef.current=false; setHomeOrderSaving(false); }
   };
 
@@ -1285,6 +1292,8 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
       const spot=editingSale?null:mobileSpotPolicyId?{policy_id:mobileSpotPolicyId}:!isConfirmedMonthlyPolicy(month)&&mobileSpotDirectOpen&&mobileSpotDirectTitle.trim()&&Number(mobileSpotDirectAmount)>0?{direct_title:mobileSpotDirectTitle.trim(),direct_amount:Number(mobileSpotDirectAmount),direct_memo:mobileSpotDirectMemo.trim()||null}:null;
       const credit=activeTeamSupport?{credited_store:teamSupportStore,metrics:mobileTeamCreditMetrics({ri:meta.ri,ci:meta.ci,...feedbackMeta}),note:`${loginEmp?.name||'담당'} 지원 판매`}:null;
       const result=await saveSaleAtomic(supabase,{userId:currentEmp.id,saleId,customerName:customer,saleDate,sourceType:editingSale?.source_type||'mobile',metricLabel:mobileSaleDraft.label,meta,tasks,expenses,spot,credit,expectedDay:daily?.data??null,nextDay:next,editingSale});
+      saved=true;
+      trackSaleSave(authUser?.id,'mobile','success');
       if(!editingSale&&!legacyConversion)formDrafts.clear('mobile');
       if(result.daily_data)setDay(normalizeDay(result.daily_data));
       setSaveState('saved');
@@ -1309,7 +1318,9 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
       setMobileSpecialPolicyId('');
       setMobileSpecialExceptionAmount('');
     }catch(e){
-      showAppToast(friendlyError(e),{tone:'error',title:editingSale?'판매건 수정 실패':'고객/실적 등록 실패'});
+      if(saved){setMobileSaleDraft(null);setEditingSale(null);setLegacyConversion(null);setEditingCompletedTaskCount(0);}
+      else trackSaleSave(authUser?.id,'mobile','failure');
+      showAppToast(friendlyError(e),{tone:'error',title:saved?'판매 저장 완료 · 화면 갱신 실패':editingSale?'판매건 수정 실패':'고객/실적 등록 실패'});
     }finally{
       mobileSubmitGuardRef.current=false;
       setMobileSaleSaving(false);
