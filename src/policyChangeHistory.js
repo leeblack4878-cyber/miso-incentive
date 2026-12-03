@@ -1,6 +1,7 @@
 // Curated from confirmed policy code, dated notices and owner corrections.
 // Append a record with each policy release; this is not an automatic chat import.
 export const POLICY_CHANGE_HISTORY = [
+ {id:'2026-12-s937',month:'2026-12',date:'2026-12-01',effective:'12월 1일~별도공지',title:'S937 전략 모델 추가 인센티브',changes:['MNP 30만원·기기변경 20만원·신규 미지급.'],details:['115군 또는 청소년85군·전략2P, 요금제183일·전략P93일 유지. 홈 무성과 또는 개인 전략P 비중 200% 미만이면 50% 지급.']},
  {id:'2026-12-input-simplification',month:'2026-12',date:'2026-12-01',effective:'입력 화면 간소화',title:'반복 선택·중복 입력 정리',changes:['일반판매 기본값·가입구분별 정책·2ND 지급구간 자동화.','알림 수동 설정, 고객약속 종류 먼저 선택, 확정 지급기준 조회 전용.','익시오/U+ONE 매장 비율 공통 저장·직원별 건수 유지.'],details:['지급 단가·목표·계산식 유지.기존 원본 일괄보정 없음.','이전월 편집·기존 약속·사용자 비용 항목 보존.']},
  {id:'2026-12-home-plan-default',month:'2026-12',date:'2026-12-01',effective:'홈 입력 화면 기본 선택',title:'홈 인터넷 요금제 입력 간소화',changes:['미확인 선택지를 제거하고 프리미엄 안심 보상을 기본 선택.','다른 요금제만 변경해 입력.'],details:['기존 원본 일괄보정 없음.지급 조건·단가·계산 구간 유지.']},
  {id:'2026-12-home-good-start',month:'2026-12',date:'2026-12-01',effective:'12/1~10 청약·12월 설치 완료',title:'12월 홈 굿스타트',changes:['안심 보상500MB↑+메인TV(가정망 방송패스·소호 프리미엄).','개인1/2/3/4건↑ 달성 시 전 건에 건당5/10/15/20만원.'],details:['4건80만원·5건100만원.취소·삭제·수정 시 구간 재계산.','원본 미확인은 확인대기.페이백·OB콜·버디5 이번 추가 제외.']},

@@ -5,7 +5,15 @@ export const DECEMBER_START='2026-12-01';
 export const isDecemberPolicy=config=>config?.policyVersion===DECEMBER_POLICY_VERSION;
 export const DECEMBER_BUNDLES=[['L335',200000],['X236',100000],['X236NP',150000],['L505',200000],['L345',130000],['L355',130000],['L715',200000],['AppleWatch',100000],['AppleWatch11_12',100000],['AppleWatchUltra3_4',100000],['iPadUIDA16',100000]].map(([model,rate])=>({key:`b_${model}_1201`,rate,label:`2ND · ${{AppleWatch:'애플워치 SE3 40/44mm',AppleWatch11_12:'애플워치 11~12',AppleWatchUltra3_4:'애플워치 울트라 3~4',iPadUIDA16:'아이패드 UIDA16',X236NP:'X236-NP',L505:'L505 클래식44mm · 자점재고1대 한정'}[model]||model}`}));
 const convert=p=>({...p,key:p.key.replace(/^nov_/,'dec_'),startDate:DECEMBER_START,endDate:'2099-12-31',policyVersion:DECEMBER_POLICY_VERSION,december:true,conditionLabel:p.stock?p.conditionLabel:p.model==='A176'?'요금제 무관 · 전략2P · 홈 무성과 또는 월전략200%미만50%':'115군/청소년85군 · 전략2P · 홈 무성과 또는 월전략200%미만50%'});
-export const DECEMBER_SPECIAL_SALES=NOVEMBER_SPECIAL_SALES.filter(p=>p.endDate>='2026-12-01').map(convert);
+const s937Policies = [
+  { key: 'dec_s937_mnp', saleType: 'MNP', additionalAmount: 300000 },
+  { key: 'dec_s937_change', saleType: '기기변경', additionalAmount: 200000 },
+].map(policy => convert({ ...policy, model: 'S937', requiredStrategicPoints: 2 }));
+
+export const DECEMBER_SPECIAL_SALES=[
+  ...NOVEMBER_SPECIAL_SALES.filter(p=>p.endDate>=DECEMBER_START).map(convert),
+  ...s937Policies,
+];
 export const DECEMBER_STOCK_SALES=NOVEMBER_STOCK_SALES.map(convert);
 export function calculateDecemberSale(args={},policy){
  const result=calculateNovemberSale(args,policy),plan=getMobilePlan(args.planDetail),level=Number(plan?.key.split('_')[1]||0);

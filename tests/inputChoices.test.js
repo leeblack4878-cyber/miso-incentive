@@ -6,7 +6,7 @@ import {legacyQualityRates,withStoreQualityRates} from '../src/employeeQualityRa
 import {simulateManagerPay,simulationFieldsForMonth} from '../src/managerSimulation.js';
 test('only policies for the chosen sale type, including custom unconstrained legacy policies',()=>{
  const ps=specialSalesForDate('2026-12-01');assert.equal(policiesForSaleType(ps,null).length,0);
- for(const [ri,count] of [[0,1],[1,16],[2,11],[3,11],[4,11],[5,0],[6,0],[7,2]])assert.equal(policiesForSaleType(ps,ri).length,count);
+ for(const [ri,count] of [[0,1],[1,17],[2,12],[3,12],[4,12],[5,0],[6,0],[7,2]])assert.equal(policiesForSaleType(ps,ri).length,count);
  assert.equal(policiesForSaleType([{key:'custom'}],5).length,1);
 });
 test('real parent plan derives commission column; missing plan cannot retain a stale115 classification',()=>{
