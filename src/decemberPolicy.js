@@ -10,16 +10,52 @@ const s937Policies = [
   { key: 'dec_s937_change', saleType: '기기변경', additionalAmount: 200000 },
 ].map(policy => convert({ ...policy, model: 'S937', requiredStrategicPoints: 2 }));
 
-export const DECEMBER_SPECIAL_SALES=[
-  ...NOVEMBER_SPECIAL_SALES.filter(p=>p.endDate>=DECEMBER_START).map(convert),
+const DECEMBER_REVISION_START = '2026-12-04';
+const DECEMBER_SUPPORT_END = '2026-12-07';
+const DECEMBER_PREVIOUS_END = '2026-12-03';
+const s947Model = 'S947-256/512';
+const s947Policies = [
+  { key: 'dec1204_s947_mnp', saleType: 'MNP', additionalAmount: 140000 },
+  { key: 'dec1204_s947_change', saleType: '기기변경', additionalAmount: 50000 },
+].map(policy => ({
+  ...convert({ ...policy, model: s947Model, requiredStrategicPoints: 2 }),
+  startDate: DECEMBER_REVISION_START,
+}));
+
+export const DECEMBER_DISTRIBUTION_SUPPORT = ['S942', 'S948', 'S937', 'S947', 'F971'].flatMap(deviceModel =>
+  ['MNP', '기기변경'].map((saleType, index) => ({
+    key: `dec1204_support_${deviceModel.toLowerCase()}_${index}`,
+    model: `유통망 지원금 · ${deviceModel}`,
+    deviceModel,
+    saleType,
+    additionalAmount: 0,
+    customerDiscount: deviceModel === 'S937' ? 400000 : 300000,
+    distributionSupport: true,
+    requiredStrategicPoints: 2,
+    startDate: DECEMBER_REVISION_START,
+    endDate: DECEMBER_SUPPORT_END,
+    policyVersion: DECEMBER_POLICY_VERSION,
+    december: true,
+    conditionLabel: '115군 이상(청소년85 인정) · 전략P 2점 이상 유지',
+  }))
+);
+
+export const DECEMBER_SPECIAL_SALES = [
+  ...NOVEMBER_SPECIAL_SALES.filter(p=>p.endDate>=DECEMBER_START).map(convert).map(policy =>
+    policy.model === s947Model ? { ...policy, endDate: DECEMBER_PREVIOUS_END } : policy
+  ),
   ...s937Policies,
+  ...s947Policies,
 ];
-export const DECEMBER_STOCK_SALES=NOVEMBER_STOCK_SALES.map(convert);
+export const DECEMBER_STOCK_SALES = NOVEMBER_STOCK_SALES.map(convert).map(policy =>
+  policy.stockRule === 'kids' ? { ...policy, endDate: DECEMBER_PREVIOUS_END } : policy
+);
 export function calculateDecemberSale(args={},policy){
  const result=calculateNovemberSale(args,policy),plan=getMobilePlan(args.planDetail),level=Number(plan?.key.split('_')[1]||0);
  const planEligible=policy.stock?result.planEligible:!!plan&&(policy.model==='A176'||plan.type==='general'&&level>=115||plan.type==='junior'&&level>=85);
  const eligible=result.dateEligible&&result.typeEligible&&planEligible&&result.insuranceEligible&&result.vasEligible&&result.pointEligible;
- return {...result,planEligible,eligible,additionalAmount:eligible?policy.additionalAmount:0};
+ return {...result,planEligible,eligible,additionalAmount:eligible?policy.additionalAmount:0,
+  ...(policy.distributionSupport ? { customerDiscount: eligible ? policy.customerDiscount : 0 } : {})};
 }
 export function decemberConfig(october={}){
  const november=novemberConfig(october);

@@ -1,6 +1,7 @@
 // Curated from confirmed policy code, dated notices and owner corrections.
 // Append a record with each policy release; this is not an automatic chat import.
 export const POLICY_CHANGE_HISTORY = [
+ {id:'2026-12-04-distribution-s947-a165',month:'2026-12',date:'2026-12-04',effective:'12/4 개통분부터',title:'유통망 지원금·S947 단가 변경·A165 소진 종료',changes:['12/4~7 유통망 지원금: S937 40만 원, S942·S948·S947·F971 30만 원. MNP·기변, 115군(청소년85 인정), 전략P 2점 유지.','S947 전략 모델 MNP 14만 원·기변 5만 원. A165 무너폰 소진 정책 12/3 종료.'],details:['유통망 지원금 선택 시 요금제·VAS 수수료 유지, 페이백·모델 판매 활성화 인센티브 미지급. 12/3 이전 개통분 기존 기준.']},
  {id:'2026-12-s937',month:'2026-12',date:'2026-12-01',effective:'12월 1일~별도공지',title:'S937 전략 모델 추가 인센티브',changes:['MNP 30만원·기기변경 20만원·신규 미지급.'],details:['115군 또는 청소년85군·전략2P, 요금제183일·전략P93일 유지. 홈 무성과 또는 개인 전략P 비중 200% 미만이면 50% 지급.']},
  {id:'2026-12-input-simplification',month:'2026-12',date:'2026-12-01',effective:'입력 화면 간소화',title:'반복 선택·중복 입력 정리',changes:['일반판매 기본값·가입구분별 정책·2ND 지급구간 자동화.','알림 수동 설정, 고객약속 종류 먼저 선택, 확정 지급기준 조회 전용.','익시오/U+ONE 매장 비율 공통 저장·직원별 건수 유지.'],details:['지급 단가·목표·계산식 유지.기존 원본 일괄보정 없음.','이전월 편집·기존 약속·사용자 비용 항목 보존.']},
  {id:'2026-12-home-plan-default',month:'2026-12',date:'2026-12-01',effective:'홈 입력 화면 기본 선택',title:'홈 인터넷 요금제 입력 간소화',changes:['미확인 선택지를 제거하고 프리미엄 안심 보상을 기본 선택.','다른 요금제만 변경해 입력.'],details:['기존 원본 일괄보정 없음.지급 조건·단가·계산 구간 유지.']},

@@ -1,4 +1,4 @@
-import {DECEMBER_SPECIAL_SALES,DECEMBER_STOCK_SALES,calculateDecemberSale} from './decemberPolicy.js';
+import {DECEMBER_SPECIAL_SALES,DECEMBER_STOCK_SALES,DECEMBER_DISTRIBUTION_SUPPORT,calculateDecemberSale} from './decemberPolicy.js';
 import {NOVEMBER_SPECIAL_SALES,NOVEMBER_STOCK_SALES,calculateNovemberSale} from './novemberPolicy.js';
 import {OCTOBER23_MODEL_SALES,OCTOBER23_WEEKEND_SALES,calculateOctober23Sale} from './october23Policy.js';
 import {OCTOBER9_SPECIAL_SALES} from './october9Policy.js';
@@ -27,7 +27,7 @@ export const OCTOBER_SPECIAL_SALES = MODEL_RATES.flatMap(([model,mnp,change]) =>
   }))
 );
 export function specialSalesForDate(date) {
-  if(date>='2026-12-01')return [...DECEMBER_SPECIAL_SALES,...DECEMBER_STOCK_SALES].filter(p=>p.startDate<=date&&p.endDate>=date);
+  if(date>='2026-12-01')return [...DECEMBER_DISTRIBUTION_SUPPORT,...DECEMBER_SPECIAL_SALES,...DECEMBER_STOCK_SALES].filter(p=>p.startDate<=date&&p.endDate>=date);
   if(date>='2026-11-01')return [...NOVEMBER_SPECIAL_SALES,...NOVEMBER_STOCK_SALES].filter(p=>p.startDate<=date&&p.endDate>=date);
   const policies=String(date).slice(0,7)>=OCTOBER_POLICY_MONTH?[...OCTOBER_SPECIAL_SALES,...OCTOBER16_SPECIAL_SALES,...OCTOBER22_SPECIAL_SALES,...OCTOBER16_BUDDY_SALES,...OCTOBER_WEEKEND_SPECIAL_SALES,...OCTOBER9_SPECIAL_SALES,...LONG_STOCK_SPECIAL_SALES,...LONG_STOCK21_SPECIAL_SALES,...OCTOBER23_MODEL_SALES,...OCTOBER23_WEEKEND_SALES]:SEPTEMBER_SPECIAL_SALES;
   return policies.filter(p=>p.startDate<=date&&p.endDate>=date&&!(date>='2026-10-23'&&(p.key.startsWith('oct16_model_')||p.key.startsWith('oct22_model_')))&&!(date>='2026-10-16'&&p.key==='stock_r825_free'));
