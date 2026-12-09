@@ -68,7 +68,6 @@ const decemberStrategyFromDecember9 = decemberStrategyBeforeDecember9
     startDate: DECEMBER_STRATEGY_START,
     additionalAmount: decemberStrategyRateChanges[policy.model]?.[policy.saleType] ?? policy.additionalAmount,
     retentionLabel: decemberStrategyRetentionLabel,
-    requiresDeviceChangeConfirmation: policy.saleType === '기기변경',
   }))
   .filter(policy => policy.additionalAmount > 0);
 
@@ -84,9 +83,8 @@ export const DECEMBER_STOCK_SALES = NOVEMBER_STOCK_SALES.map(convert).map(policy
 export function calculateDecemberSale(args={},policy){
  const result=calculateNovemberSale(args,policy),plan=getMobilePlan(args.planDetail),level=Number(plan?.key.split('_')[1]||0);
  const planEligible=policy.stock?result.planEligible:!!plan&&(policy.model==='A176'||plan.type==='general'&&level>=115||plan.type==='junior'&&level>=85);
- const deviceChangeEligible=!policy.requiresDeviceChangeConfirmation||args.deviceChangeConfirmed===true;
- const eligible=result.dateEligible&&result.typeEligible&&planEligible&&result.insuranceEligible&&result.vasEligible&&result.pointEligible&&deviceChangeEligible;
- return {...result,planEligible,deviceChangeEligible,eligible,additionalAmount:eligible?policy.additionalAmount:0,
+ const eligible=result.dateEligible&&result.typeEligible&&planEligible&&result.insuranceEligible&&result.vasEligible&&result.pointEligible;
+ return {...result,planEligible,eligible,additionalAmount:eligible?policy.additionalAmount:0,
   ...(policy.distributionSupport ? { customerDiscount: eligible ? policy.customerDiscount : 0 } : {})};
 }
 export function decemberConfig(october={}){
