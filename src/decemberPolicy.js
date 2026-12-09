@@ -40,12 +40,43 @@ export const DECEMBER_DISTRIBUTION_SUPPORT = ['S942', 'S948', 'S937', 'S947', 'F
   }))
 );
 
-export const DECEMBER_SPECIAL_SALES = [
+const decemberStrategyBeforeDecember9 = [
   ...NOVEMBER_SPECIAL_SALES.filter(p=>p.endDate>=DECEMBER_START).map(convert).map(policy =>
     policy.model === s947Model ? { ...policy, endDate: DECEMBER_PREVIOUS_END } : policy
   ),
   ...s937Policies,
   ...s947Policies,
+];
+const DECEMBER_STRATEGY_START = '2026-12-09';
+const DECEMBER_STRATEGY_PREVIOUS_END = '2026-12-08';
+const decemberStrategyRateChanges = {
+  'S942-256/512': { MNP: 140000, 기기변경: 0 },
+  'S947-256/512': { 기기변경: 0 },
+  'S948-256/512': { MNP: 200000, 기기변경: 100000 },
+  'F776-256': { MNP: 200000 },
+  'F776-512': { MNP: 200000, 기기변경: 100000 },
+  'F971-256': { MNP: 200000, 기기변경: 100000 },
+  'F976-256': { MNP: 200000 },
+  'F976-512': { MNP: 200000, 기기변경: 150000 },
+  S937: { 기기변경: 300000 },
+};
+const decemberStrategyRetentionLabel = '회선 183일 · 개통 요금제 및 전략P 2점 93일 유지. 유통망 입력 시 최초 개통 요금제 6개월 유지. 유지 조건 미충족 시 반환.';
+const decemberStrategyFromDecember9 = decemberStrategyBeforeDecember9
+  .filter(policy => policy.endDate >= DECEMBER_STRATEGY_START)
+  .map(policy => ({
+    ...policy,
+    startDate: DECEMBER_STRATEGY_START,
+    additionalAmount: decemberStrategyRateChanges[policy.model]?.[policy.saleType] ?? policy.additionalAmount,
+    retentionLabel: decemberStrategyRetentionLabel,
+    requiresDeviceChangeConfirmation: policy.saleType === '기기변경',
+  }))
+  .filter(policy => policy.additionalAmount > 0);
+
+export const DECEMBER_SPECIAL_SALES = [
+  ...decemberStrategyBeforeDecember9.map(policy => policy.endDate < DECEMBER_STRATEGY_START
+    ? policy
+    : { ...policy, endDate: DECEMBER_STRATEGY_PREVIOUS_END }),
+  ...decemberStrategyFromDecember9,
 ];
 export const DECEMBER_STOCK_SALES = NOVEMBER_STOCK_SALES.map(convert).map(policy =>
   policy.stockRule === 'kids' ? { ...policy, endDate: DECEMBER_PREVIOUS_END } : policy
@@ -53,8 +84,9 @@ export const DECEMBER_STOCK_SALES = NOVEMBER_STOCK_SALES.map(convert).map(policy
 export function calculateDecemberSale(args={},policy){
  const result=calculateNovemberSale(args,policy),plan=getMobilePlan(args.planDetail),level=Number(plan?.key.split('_')[1]||0);
  const planEligible=policy.stock?result.planEligible:!!plan&&(policy.model==='A176'||plan.type==='general'&&level>=115||plan.type==='junior'&&level>=85);
- const eligible=result.dateEligible&&result.typeEligible&&planEligible&&result.insuranceEligible&&result.vasEligible&&result.pointEligible;
- return {...result,planEligible,eligible,additionalAmount:eligible?policy.additionalAmount:0,
+ const deviceChangeEligible=!policy.requiresDeviceChangeConfirmation||args.deviceChangeConfirmed===true;
+ const eligible=result.dateEligible&&result.typeEligible&&planEligible&&result.insuranceEligible&&result.vasEligible&&result.pointEligible&&deviceChangeEligible;
+ return {...result,planEligible,deviceChangeEligible,eligible,additionalAmount:eligible?policy.additionalAmount:0,
   ...(policy.distributionSupport ? { customerDiscount: eligible ? policy.customerDiscount : 0 } : {})};
 }
 export function decemberConfig(october={}){
