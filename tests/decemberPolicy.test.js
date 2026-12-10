@@ -125,7 +125,7 @@ test('December 9 strategy rates use the activation date and preserve December 8 
   ['아이폰18류',100000,0,100000,0],['S741',120000,70000,120000,70000],
   ['S937',300000,200000,300000,300000],['A176',50000,0,50000,0],
  ];
- for(const [saleDate,rateIndex] of [['2026-12-08',1],['2026-12-09',3],['2026-12-31',3]]){
+ for(const [saleDate,rateIndex] of [['2026-12-08',1],['2026-12-09',3]]){
   const choices=specialSalesForDate(saleDate).filter(p=>!p.stock);
   const expectedCount=expected.reduce((n,row)=>n+Number(row[rateIndex]>0)+Number(row[rateIndex+1]>0),0);
   assert.equal(choices.length,expectedCount);
@@ -149,4 +149,31 @@ test('December 9 strategy rates use the activation date and preserve December 8 
   const meta={ri:4,ci:0,specialPolicy:{replacementAmount:after.additionalAmount}};
   assert.equal(paid(meta,{home,points}).pay.specialReplacementPay,amount);
  }
+});
+
+
+test('December 10 restores S942 change and matches S948 terms for both sale types',()=>{
+ const find=(date,model,type)=>specialSalesForDate(date).find(p=>p.model===model&&p.saleType===type);
+ const s942='S942-256/512';
+ assert.equal(find('2026-12-09',s942,'MNP').additionalAmount,140000);
+ assert.equal(find('2026-12-09',s942,'기기변경'),undefined);
+ for(const saleDate of ['2026-12-10','2026-12-31'])for(const [saleType,rate,ri] of [['MNP',200000,1],['기기변경',100000,4]]){
+  const policy=find(saleDate,s942,saleType);
+  const reference=find(saleDate,'S948-256/512',saleType);
+  assert.equal(policy.key,find('2026-12-08',s942,saleType).key);
+  const terms=({key,model,startDate,...rest})=>rest;
+  assert.deepEqual(terms(policy),terms(reference));
+  for(const [planDetail,strategicPoints,expected] of [
+   [{key:'general_115',type:'general'},2,rate],
+   [{key:'junior_85',type:'junior'},2,rate],
+   [{key:'general_85',type:'general'},2,0],
+   [{key:'general_115',type:'general'},1.99,0],
+  ]){
+   assert.equal(calculateMonthlySpecialSale({policyKey:policy.key,saleDate,saleType,planDetail,strategicPoints}).additionalAmount,expected);
+  }
+  const meta={ri,ci:0,specialPolicy:{replacementAmount:rate}};
+  assert.equal(paid(meta,{home:true,points:2}).pay.specialReplacementPay,rate);
+  assert.equal(paid(meta,{home:false,points:1.99}).pay.specialReplacementPay,rate/2);
+ }
+ assert.equal(find('2026-12-10',s942,'010 신규'),undefined);
 });

@@ -71,11 +71,27 @@ const decemberStrategyFromDecember9 = decemberStrategyBeforeDecember9
   }))
   .filter(policy => policy.additionalAmount > 0);
 
+const S942_MODEL = 'S942-256/512';
+const S942_RESTART = '2026-12-10';
+const s942FromDecember10 = decemberStrategyFromDecember9
+  .filter(policy => policy.model === 'S948-256/512')
+  .map(policy => ({
+    ...policy,
+    key: decemberStrategyBeforeDecember9.find(previous =>
+      previous.model === S942_MODEL && previous.saleType === policy.saleType
+    ).key,
+    model: S942_MODEL,
+    startDate: S942_RESTART,
+  }));
+
 export const DECEMBER_SPECIAL_SALES = [
   ...decemberStrategyBeforeDecember9.map(policy => policy.endDate < DECEMBER_STRATEGY_START
     ? policy
     : { ...policy, endDate: DECEMBER_STRATEGY_PREVIOUS_END }),
-  ...decemberStrategyFromDecember9,
+  ...decemberStrategyFromDecember9.map(policy => policy.model === S942_MODEL
+    ? { ...policy, endDate: '2026-12-09' }
+    : policy),
+  ...s942FromDecember10,
 ];
 export const DECEMBER_STOCK_SALES = NOVEMBER_STOCK_SALES.map(convert).map(policy =>
   policy.stockRule === 'kids' ? { ...policy, endDate: DECEMBER_PREVIOUS_END } : policy
