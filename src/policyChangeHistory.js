@@ -2,6 +2,12 @@
 // Append a record with each policy release; this is not an automatic chat import.
 export const POLICY_CHANGE_HISTORY = [
  {
+  id:'2026-12-10-s942',month:'2026-12',date:'2026-12-10',effective:'12/10 개통분부터 ~ 별도 공지 시까지',
+  title:'S942 판매 활성화 인센티브 변경',
+  changes:['S942-256/512 MNP 14→20만 원 · 기변 10만 원 재개.'],
+  details:['지급 및 유지 조건은 S948과 동일.'],
+ },
+ {
   id:'2026-12-09-strategic-models',month:'2026-12',date:'2026-12-09',effective:'12/9 개통분부터 ~ 별도 공지 시까지',
   title:'전략 모델 판매 활성화 · 추가 인센티브',
   changes:[
