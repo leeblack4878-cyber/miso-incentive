@@ -84,7 +84,7 @@ const s942FromDecember10 = decemberStrategyFromDecember9
     startDate: S942_RESTART,
   }));
 
-export const DECEMBER_SPECIAL_SALES = [
+const decemberStrategyThroughDecember16 = [
   ...decemberStrategyBeforeDecember9.map(policy => policy.endDate < DECEMBER_STRATEGY_START
     ? policy
     : { ...policy, endDate: DECEMBER_STRATEGY_PREVIOUS_END }),
@@ -93,6 +93,38 @@ export const DECEMBER_SPECIAL_SALES = [
     : policy),
   ...s942FromDecember10,
 ];
+
+export const DECEMBER_HIGH_PLAN_START = '2026-12-17';
+const highPlanBonusModels = new Set([
+  S942_MODEL, s947Model, 'S948-256/512',
+  'F776-256', 'F776-512', 'F971-256', 'F971-512', 'F976-256', 'F976-512',
+  '아이폰17', '아이폰18류',
+]);
+const npModels = new Set([S942_MODEL, s947Model, 'S948-256/512']);
+const withDecember17Terms = policy => ({
+  ...policy,
+  startDate: DECEMBER_HIGH_PLAN_START,
+  includesNp: npModels.has(policy.model),
+  highPlanBonus: 50000,
+  conditionLabel: `${policy.conditionLabel} · 130군(125요금제 포함) 유치 시 5만 원 추가`,
+});
+const revisedModels = decemberStrategyThroughDecember16.filter(policy =>
+  policy.endDate >= DECEMBER_HIGH_PLAN_START && highPlanBonusModels.has(policy.model)
+);
+const iphone18Mnp = revisedModels.find(policy => policy.model === '아이폰18류' && policy.saleType === 'MNP');
+
+export const DECEMBER_SPECIAL_SALES = [
+  ...decemberStrategyThroughDecember16.map(policy => revisedModels.includes(policy)
+    ? { ...policy, endDate: '2026-12-16' }
+    : policy),
+  ...revisedModels.map(withDecember17Terms),
+  withDecember17Terms({
+    ...iphone18Mnp,
+    key: 'dec1217_iphone18_change',
+    saleType: '기기변경',
+    additionalAmount: 50000,
+  }),
+];
 export const DECEMBER_STOCK_SALES = NOVEMBER_STOCK_SALES.map(convert).map(policy =>
   policy.stockRule === 'kids' ? { ...policy, endDate: DECEMBER_PREVIOUS_END } : policy
 );
@@ -100,7 +132,8 @@ export function calculateDecemberSale(args={},policy){
  const result=calculateNovemberSale(args,policy),plan=getMobilePlan(args.planDetail),level=Number(plan?.key.split('_')[1]||0);
  const planEligible=policy.stock?result.planEligible:!!plan&&(policy.model==='A176'||plan.type==='general'&&level>=115||plan.type==='junior'&&level>=85);
  const eligible=result.dateEligible&&result.typeEligible&&planEligible&&result.insuranceEligible&&result.vasEligible&&result.pointEligible;
- return {...result,planEligible,eligible,additionalAmount:eligible?policy.additionalAmount:0,
+ const highPlanBonus=plan?.key==='general_130'?policy.highPlanBonus??0:0;
+ return {...result,planEligible,eligible,additionalAmount:eligible?policy.additionalAmount+highPlanBonus:0,
   ...(policy.distributionSupport ? { customerDiscount: eligible ? policy.customerDiscount : 0 } : {})};
 }
 export function decemberConfig(october={}){
