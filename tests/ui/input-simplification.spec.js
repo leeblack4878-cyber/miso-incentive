@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 const employeeId='00000000-0000-4000-8000-000000000001';
-async function open(page,width=390){
- const state={sales:[],tasks:[],day:null,writes:[]};await page.setViewportSize({width,height:844});await page.clock.setFixedTime(new Date('2026-12-01T03:00:00Z'));
+async function open(page,width=390,date='2026-12-01'){
+ const state={sales:[],tasks:[],day:null,writes:[]};await page.setViewportSize({width,height:844});await page.clock.setFixedTime(new Date(`${date}T03:00:00Z`));
  await page.route('https://placeholder.supabase.co/**',route=>{
   const req=route.request(),u=new URL(req.url()),table=u.pathname.split('/').pop();
   if(table==='profiles')return route.fulfill({json:[{id:employeeId,name:'입력검증',store_name:'대야동_롯데마트점',position:'사원',role:'employee',active:true,hire_date:'2026-01-01'}]});
@@ -13,7 +13,7 @@ async function open(page,width=390){
   }
   if(table==='customer_sales')return route.fulfill({json:u.searchParams.has('id')?state.sales[0]||null:state.sales});
   if(table==='customer_tasks')return route.fulfill({json:state.tasks});
-  if(table==='daily_records')return route.fulfill({json:u.searchParams.get('work_date')?.startsWith('eq.')?(state.day?{data:state.day}:null):(state.day?[{user_id:employeeId,work_date:'2026-12-01',data:state.day}]:[])});
+  if(table==='daily_records')return route.fulfill({json:u.searchParams.get('work_date')?.startsWith('eq.')?(state.day?{data:state.day}:null):(state.day?[{user_id:employeeId,work_date:date,data:state.day}]:[])});
   return route.fulfill({json:[]});
  });
  await page.goto('/tests/ui/calendar.html?open=daily');await page.getByRole('button',{name:/모바일 실적 입력/}).click();return state;
@@ -21,6 +21,32 @@ async function open(page,width=390){
 async function plan(dialog,key='general_115',prefix=''){
  await dialog.getByRole('group',{name:`${prefix}요금제 유형`,exact:true}).getByRole('button',{name:'일반',exact:true}).click();await dialog.getByLabel(`${prefix}세부 요금제`,{exact:true}).selectOption(key);
 }
+test('December 17 mobile input saves the iPhone 18 change with the 130-group bonus',async({page})=>{
+ const state=await open(page,320,'2026-12-17');
+ const dialog=page.getByRole('dialog',{name:'모바일 실적 입력',exact:true});
+ await dialog.getByPlaceholder('고객명을 입력해주세요').fill('판활검증');
+ await dialog.getByLabel('가입구분',{exact:true}).selectOption('4');
+ await dialog.getByRole('button',{name:'특가&지인정책',exact:true}).click();
+ await expect(dialog.getByRole('button',{name:/S942-256\/512\(NP\) · 기기변경/})).toBeVisible();
+ await dialog.getByRole('button',{name:/아이폰18류 · 기기변경/}).click();
+ await plan(dialog,'general_130');
+ await expect(dialog.getByLabel('세부 요금제',{exact:true}).locator('option:checked')).toHaveText('130군 (125요금제 포함)');
+ await expect(dialog.getByLabel('선택한 정책 조건')).toContainText('130군(125요금제 포함) 유치 시 5만 원 추가');
+ await dialog.getByRole('button',{name:/교보문고 sam/}).click();
+ await dialog.getByRole('button',{name:/V컬러링.*벨링/}).click();
+ await dialog.getByLabel('10/16 지급 조건 확인').check();
+ expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+ await dialog.getByRole('button',{name:'실적 등록',exact:true}).click();
+ await expect(dialog).toHaveCount(0);
+ expect(state.writes[0].p_meta.specialPolicy.replacementAmount).toBe(100000);
+ expect(state.day.specialReplacementPay).toBe(100000);
+ await page.getByRole('button',{name:'판매건 수정',exact:true}).click();
+ await plan(dialog,'general_115');
+ await dialog.getByRole('button',{name:'수정 저장',exact:true}).click();
+ await expect(dialog).toHaveCount(0);
+ expect(state.writes[1].p_meta.specialPolicy.replacementAmount).toBe(50000);
+ expect(state.day.specialReplacementPay).toBe(50000);
+});
 for(const width of [320,390])test(`${width}px default normal, no automatic popups, manual reminders survive edit`,async({page})=>{
  const state=await open(page,width),d=page.getByRole('dialog',{name:'모바일 실적 입력',exact:true});
  await expect(d.getByRole('button',{name:'일반 판매',exact:true})).toHaveAttribute('aria-pressed','true');

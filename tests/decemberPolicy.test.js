@@ -177,3 +177,53 @@ test('December 10 restores S942 change and matches S948 terms for both sale type
  }
  assert.equal(find('2026-12-10',s942,'010 신규'),undefined);
 });
+
+test('December 17 adds the high-plan bonus only to payable strategic-model sale types',()=>{
+ const expected=[
+  ['S942-256/512',200000,100000,true,true],['S947-256/512',140000,0,true,true],
+  ['S948-256/512',200000,100000,true,true],['F776-256',200000,50000,true],
+  ['F776-512',200000,100000,true],['F971-256',200000,100000,true],
+  ['F971-512',100000,0,true],['F976-256',200000,50000,true],
+  ['F976-512',200000,150000,true],['아이폰17',100000,0,true],
+  ['아이폰18류',100000,50000,true],['S741',120000,70000,false],
+  ['S937',300000,300000,false],['A176',50000,0,false],
+ ];
+ const before=specialSalesForDate('2026-12-16').filter(policy=>!policy.stock);
+ const after=specialSalesForDate('2026-12-17').filter(policy=>!policy.stock);
+ assert.equal(after.length,before.length+1);
+ assert.ok(after.every(policy=>['MNP','기기변경'].includes(policy.saleType)));
+ const find=(rows,model,saleType)=>rows.filter(policy=>policy.model===model&&policy.saleType===saleType);
+ const args={planDetail:{key:'general_130',type:'general'},strategicPoints:2};
+
+ for(const [model,mnp,change,bonus,np=false] of expected){
+  for(const [saleType,base] of [['MNP',mnp],['기기변경',change]]){
+   const oldBase=model==='아이폰18류'&&saleType==='기기변경'?0:base;
+   const [policy]=find(after,model,saleType);
+   const [oldPolicy]=find(before,model,saleType);
+   assert.equal(find(after,model,saleType).length,Number(base>0));
+   assert.equal(oldPolicy?.additionalAmount??0,oldBase);
+   if(oldPolicy){
+    assert.equal(policy.key,oldPolicy.key);
+    assert.equal(calculateMonthlySpecialSale({...args,saleDate:'2026-12-16',saleType,policyKey:oldPolicy.key}).additionalAmount,oldBase);
+   }
+   if(!policy)continue;
+   assert.equal(Boolean(policy.includesNp),np);
+   const newArgs={...args,saleType,saleDate:'2026-12-17',policyKey:policy.key};
+   assert.equal(calculateMonthlySpecialSale(newArgs).additionalAmount,base+(bonus?50000:0));
+   for(const planDetail of [{key:'general_115',type:'general'},{key:'junior_85',type:'junior'}]){
+    assert.equal(calculateMonthlySpecialSale({...newArgs,planDetail}).additionalAmount,base);
+   }
+   assert.equal(calculateMonthlySpecialSale({...newArgs,saleType:'010 신규'}).additionalAmount,0);
+   assert.equal(calculateMonthlySpecialSale({...newArgs,strategicPoints:1.99}).additionalAmount,0);
+  }
+ }
+ const [iphone]=find(after,'아이폰18류','기기변경');
+ const gross=calculateMonthlySpecialSale({...args,saleType:iphone.saleType,saleDate:'2026-12-17',policyKey:iphone.key}).additionalAmount;
+ const meta={ri:4,ci:0,specialPolicy:{policyId:iphone.key,replacementAmount:gross}};
+ assert.equal(gross,100000);
+ assert.equal(paid(meta,{home:true,points:2}).pay.specialReplacementPay,100000);
+ for(const [home,points] of [[false,2],[true,1.99],[false,1.99]]){
+  assert.equal(paid(meta,{home,points}).pay.specialReplacementPay,50000);
+ }
+ assert.equal(dayAfterSaleDeletion(paid(meta).day,{source_type:'mobile',sale_date:'2026-12-17',source_meta:meta}).specialReplacementPay,0);
+});

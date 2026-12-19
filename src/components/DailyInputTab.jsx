@@ -5,7 +5,7 @@ import {searchParentSales} from '../inputChoices';
 import {expenseCategoryOptions} from '../salesExpenseCategories';
 import {policiesForSaleType,secondParentWithPlan,secondSaleTypeChoices} from '../inputChoices';
 import {inDecemberGoodStart} from '../decemberGoodStartPolicy';
-import {mobileBaseAdjustmentForPolicy} from '../decemberPolicy.js';
+import {DECEMBER_HIGH_PLAN_START,mobileBaseAdjustmentForPolicy} from '../decemberPolicy.js';
 import {inNovemberWeekend,novemberWeekendModel} from '../novemberWeekendPolicy';
 import {NOVEMBER_RENEWAL_OPTIONS,novemberBaseAdjustment,novemberStockBundlePay} from '../novemberPolicy.js';
 import {isOctober16Date,isOctober16Bundle,isAppleBundle,bundleAvailableForDate} from '../october16Policy';
@@ -347,7 +347,7 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
       setMobileSpotPolicies(data||[]);
       if(isConfirmedMonthlyPolicy(month)){
         setSpecialPolicies(specialSalesForDate(saleDate).map(p=>({
-          id:p.key,title:`${p.model} · ${p.saleType}`,replacement_amount:p.additionalAmount,
+          id:p.key,title:`${p.model}${p.includesNp?'(NP)':''} · ${p.saleType}`,replacement_amount:p.additionalAmount,
           policy_type:p.policyType||'additive',start_date:p.startDate||'2026-09-01',end_date:p.endDate||'2099-12-31',...p,
         })));
       }else{
@@ -1985,7 +1985,7 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
               <MobilePlanFields prefix="모단말 " derivesTier={month>='2026-12'} value={secondParent.planDetail} onChange={value=>setSecondParent(v=>month>='2026-12'?secondParentWithPlan(v,value):({...v,planDetail:value}))}/>
             </div>}
             {!secondOnlyBundle&&mobileSaleDraft.ri!==7&&<>
-            {Number.isInteger(mobileSaleDraft.ri)&&mobileSaleDraft.ri!==7&&<MobilePlanFields value={planDetail} automatic={month>='2026-10'} onChange={value=>{
+            {Number.isInteger(mobileSaleDraft.ri)&&mobileSaleDraft.ri!==7&&<MobilePlanFields value={planDetail} automatic={month>='2026-10'} highPlanIncludes125={`${month}-${selectedDay}`>=DECEMBER_HIGH_PLAN_START} onChange={value=>{
               setPlanDetail(value);
               if(month>='2026-10'){
                 const ri=mobileSaleDraft.ri,ci=mobilePlanCommissionColumn(value,ri);

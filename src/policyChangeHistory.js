@@ -2,6 +2,15 @@
 // Append a record with each policy release; this is not an automatic chat import.
 export const POLICY_CHANGE_HISTORY = [
  {
+  id:'2026-12-17-strategic-models',month:'2026-12',date:'2026-12-17',effective:'12/17 개통분부터 ~ 별도 공지 시까지',
+  title:'전략 모델 판매 활성화 · 추가 인센티브',
+  changes:[
+   '아이폰18류 기변 미지급 → 5만 원.',
+   '130군(125요금제 포함) 유치 시 S942·S947·S948(NP 포함), F776·F971·F976(256/512), 아이폰17류·18류의 지급 대상 가입 유형에 5만 원 추가.',
+  ],
+  details:['홈 무성과 또는 개인 전략P 비중 200% 미만이면 130군 추가금을 포함한 판매 활성화 인센티브의 50% 지급.'],
+ },
+ {
   id:'2026-12-10-s942',month:'2026-12',date:'2026-12-10',effective:'12/10 개통분부터 ~ 별도 공지 시까지',
   title:'S942 판매 활성화 인센티브 변경',
   changes:['S942-256/512 MNP 14→20만 원 · 기변 10만 원 재개.'],
