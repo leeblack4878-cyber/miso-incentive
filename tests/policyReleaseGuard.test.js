@@ -25,11 +25,12 @@ test('network timeout rejects save; development does not fetch',async()=>{
   await assert.rejects(assertCurrentRelease({buildId:'abc',timeoutMs:20,fetcher:(_,o)=>new Promise((_,reject)=>o.signal.addEventListener('abort',()=>reject(Error('timeout'))))}),{code:RELEASE_UNAVAILABLE});
   await assertCurrentRelease({buildId:'local-dev',fetcher:async()=>{throw Error('unexpected')}}); 
 });
-test('mobile and home guard before first write, no forced reload, no stale cached manifest',async()=>{
+test('mobile and home guard before first write, reload only after persisted draft and consent, no stale cached manifest',async()=>{
   const source=await readFile(new URL('../src/components/DailyInputTab.jsx',import.meta.url),'utf8');
   const sw=await readFile(new URL('../public/sw.js',import.meta.url),'utf8');
   assert.match(source,/await assertCurrentRelease\(\);\s*linkedCustomerId=await ensureCustomer/);
   assert.match(source,/await assertCurrentRelease\(\);\s*if\(pendingRef\.current/);
-  assert.match(source,/releaseGuardMessage\(e\)\|\|friendlyError\(e\)/);
+  assert.match(source,/if\(error.code===RELEASE_UPDATED&&formDrafts.persist\(kind\)\)/);
+  assert.match(source,/if\(reload\)window.location.reload\(\)/);
   assert.match(sw,/url\.pathname === '\/policy-release\.json'/);
 });
