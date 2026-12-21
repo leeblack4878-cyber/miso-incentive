@@ -1,5 +1,5 @@
 import {trackSaleSave,trackSaleIssue} from '../usageTracking';
-import {assertCurrentRelease,releaseGuardMessage} from '../policyReleaseGuard';
+import {assertCurrentRelease,releaseGuardMessage,RELEASE_UPDATED} from '../policyReleaseGuard';
 import {saleDraftKey} from '../saleFormDrafts';
 import useSaleFormDrafts from './useSaleFormDrafts';
 import {searchParentSales} from '../inputChoices';
@@ -366,6 +366,19 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
     mobile:mobileSaleDraft&&!editingSale&&!legacyConversion?{mobileSaleDraft,secondParent,planDetail,mobileBaseModel,weekendModelKind,mobileForeigner,simMnpPolicyEligible,mobileDetailsOpen,mobileMoreVasOpen,mobileCustomerName,mobileReminders,mobileVasKeys,mobileStrategicPlan,mobileBundle2ndKeys,mobileBundleSearch,mobileBundleVasMap,mobileBundleSaleTypeMap,mobileUsedMnpBundle,mobileSpotPolicyId,mobileSpotDirectOpen,mobileSpotDirectTitle,mobileSpotDirectAmount,mobileSpotDirectMemo,mobileExpenseOpen,mobileExpenseCategory,mobileExpenseAmount,mobileExpenseMemo,mobileExtraExpenses,mobileSaleKind,mobileSpecialPolicyId,mobileSpecialExceptionAmount,policyEligibilityConfirmed,teamSupportMode,teamSupportStore}:null,
     home:homeOrderDraft&&!homeOrderDraft.editing&&!legacyConversion?{homeOrderDraft,homeCustomerName,homeNetworkType,homeInternet,homeInternetPlan,homeInternetSpeed,homeMobileSimul,homeMainTv,homeNovemberChecks,homeMainTvPlan,homeSubTv,homeSubTvType,homeSmartHome,homeSmartHomeKind,homeDirectComplete,homeActualCompleteDate,homePlannedDate,homeCareKeys,homeCustomTitle,homeCustomDueDate,homeTargetPlan,homeSpotPolicyId,homeSpotDirectOpen,homeSpotDirectTitle,homeSpotDirectAmount,homeSpotDirectMemo,homeExpenseOpen,homeExpenseCategory,homeExpenseAmount,homeExpenseMemo,homeExtraPromises,homeExtraExpenses,teamSupportMode,teamSupportStore}:null,
   });
+  const handleReleaseSaveError=async(kind,error)=>{
+    const message=releaseGuardMessage(error);
+    if(!message)return false;
+    if(error.code===RELEASE_UPDATED&&formDrafts.persist(kind)){
+      const reload=await showAppConfirm({
+        title:'새 정책으로 업데이트할까요?',
+        message:'작성 내용을 이 탭에 임시보관했어요. 새로고침 후 실적입력에서 같은 날짜의 작성 이어하기를 선택해주세요. 아직 실적으로 저장되지 않았어요.',
+        confirmLabel:'업데이트 후 이어하기',tone:'warning'
+      });
+      if(reload)window.location.reload();
+    }else showAppToast(message,{tone:'error',title:'최신 정책 확인'});
+    return true;
+  };
   const restoreFormDraft=kind=>{
     if(locked||policyInputBlocked||mobileSaleDraft||homeOrderDraft)return;
     const data=formDrafts.saved[kind];if(!data)return;
@@ -663,7 +676,7 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
     }catch(e){
       if(saved){setHomeOrderDraft(null);setEditingHomeSales([]);setLegacyConversion(null);}
       else {trackSaleSave(authUser?.id,'home','failure');trackSaleIssue(authUser?.id,'home',e);}
-      showAppToast(releaseGuardMessage(e)||friendlyError(e),{tone:'error',title:saved?'홈 저장 완료 · 화면 갱신 실패':'홈 상품 등록 실패'});
+      if(saved||!await handleReleaseSaveError('home',e))showAppToast(friendlyError(e),{tone:'error',title:saved?'홈 저장 완료 · 화면 갱신 실패':'홈 상품 등록 실패'});
     }
     finally{ homeSubmitGuardRef.current=false; setHomeOrderSaving(false); }
   };
@@ -1324,7 +1337,7 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
     }catch(e){
       if(saved){setMobileSaleDraft(null);setEditingSale(null);setLegacyConversion(null);setEditingCompletedTaskCount(0);}
       else {trackSaleSave(authUser?.id,'mobile','failure');trackSaleIssue(authUser?.id,'mobile',e);}
-      showAppToast(releaseGuardMessage(e)||friendlyError(e),{tone:'error',title:saved?'판매 저장 완료 · 화면 갱신 실패':editingSale?'판매건 수정 실패':'고객/실적 등록 실패'});
+      if(saved||!await handleReleaseSaveError('mobile',e))showAppToast(friendlyError(e),{tone:'error',title:saved?'판매 저장 완료 · 화면 갱신 실패':editingSale?'판매건 수정 실패':'고객/실적 등록 실패'});
     }finally{
       mobileSubmitGuardRef.current=false;
       setMobileSaleSaving(false);
