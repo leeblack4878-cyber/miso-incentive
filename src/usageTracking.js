@@ -1,6 +1,8 @@
 import { supabase } from './supabase.js';
 
-const APP_USAGE_VERSION = '2026-09-usage-v2';
+import {APP_BUILD_ID,RELEASE_UPDATED,RELEASE_UNAVAILABLE} from './policyReleaseGuard.js';
+
+const APP_USAGE_VERSION = APP_BUILD_ID;
 const DEDUPE_MS = 30_000;
 const SAFE_KEY = /^[a-z0-9_-]{1,80}$/;
 
@@ -40,7 +42,12 @@ export async function trackUsageEvent(input = {}) {
 
 export function safeClientErrorKey(value='') {
   const message=String(value||'').toLowerCase();
-  if(/loading chunk|failed to fetch dynamically imported module|importing a module script/.test(message))return 'chunk_load';
+  if(message.includes(RELEASE_UPDATED.toLowerCase()))return 'release_updated';
+  if(message.includes(RELEASE_UNAVAILABLE.toLowerCase()))return 'release_unavailable';
+  if(/loading chunk|chunkloaderror|failed to fetch dynamically imported module|importing a module script/.test(message))return 'chunk_load';
+  if(/resource load failed/.test(message))return 'resource_load';
+  if(/42501|permission denied|row.level security|not authorized/.test(message))return 'permission';
+  if(/40001|40p01|conflict|stale|serialization/.test(message))return 'conflict';
   if(/network|failed to fetch|load failed|offline/.test(message))return 'network';
   if(/quota|storage/.test(message))return 'device_storage';
   return 'runtime';
@@ -82,6 +89,13 @@ export function trackSaleSave(userId, kind, stage) {
   void trackUsageEvent({ userId, role: 'employee', screenKey: 'employee_daily', featureKey: kind + '_save_' + stage });
 }
 
+// Only the fixed taxonomy is recorded; original error text and stack never leave the client.
+export function trackSaleIssue(userId, kind, error){
+  if(!['mobile','home'].includes(kind))return;
+  const key=safeClientErrorKey([error?.code,error?.name,error?.message].filter(Boolean).join(' '));
+  void trackUsageEvent({userId,role:'employee',screenKey:'employee_daily',featureKey:kind+'_save_issue_'+key});
+}
+
 export function startUsageTracking({ userId, role }) {
   const manager = role === 'manager';
   const screens = manager ? MANAGER_SCREENS : EMPLOYEE_SCREENS;
@@ -99,7 +113,7 @@ export function startUsageTracking({ userId, role }) {
     const resourceFailure=event?.target&&event.target!==window&&!event.message;
     trackClientError({userId,role,value:resourceFailure?'resource load failed':event?.message});
   };
-  const onUnhandledRejection=(event)=>trackClientError({userId,role,value:event?.reason?.name||event?.reason?.message||'promise rejection'});
+  const onUnhandledRejection=(event)=>trackClientError({userId,role,value:[event?.reason?.name,event?.reason?.message,typeof event?.reason==='string'?event.reason:''].filter(Boolean).join(' ')||'promise rejection'});
 
   document.addEventListener('click', onClick, true);
   window.addEventListener('error',onError,true);
