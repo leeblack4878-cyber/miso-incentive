@@ -18,5 +18,16 @@ export default function useSaleFormDrafts(key,snapshots){
   if(changed&&writeSaleDrafts(sessionStorage,key,next))setSaved(next);
  },[key,serialized,sameScope]);
  const clear=kind=>{paused.current[kind]=!!snapshots[kind];try{const next=readSaleDrafts(sessionStorage,key);delete next[kind];writeSaleDrafts(sessionStorage,key,next);setSaved(next);}catch{setSaved({});}};
- return {saved,clear};
+ // Explicitly checkpoint the current new-sale form before an optional release reload.
+ const persist=kind=>{
+  if(!key||!snapshots[kind]||loaded.current!==key)return false;
+  try{
+   const next=readSaleDrafts(sessionStorage,key);
+   next[kind]=snapshots[kind];
+   if(!writeSaleDrafts(sessionStorage,key,next))return false;
+   setSaved(next);
+   return true;
+  }catch{return false;}
+ };
+ return {saved,clear,persist};
 }
