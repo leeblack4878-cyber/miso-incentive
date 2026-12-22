@@ -113,7 +113,7 @@ const revisedModels = decemberStrategyThroughDecember16.filter(policy =>
 );
 const iphone18Mnp = revisedModels.find(policy => policy.model === '아이폰18류' && policy.saleType === 'MNP');
 
-export const DECEMBER_SPECIAL_SALES = [
+const decemberStrategyThroughDecember21 = [
   ...decemberStrategyThroughDecember16.map(policy => revisedModels.includes(policy)
     ? { ...policy, endDate: '2026-12-16' }
     : policy),
@@ -125,6 +125,42 @@ export const DECEMBER_SPECIAL_SALES = [
     additionalAmount: 50000,
   }),
 ];
+// Confirmed 12/22 notice: the high-plan bonus ends on 12/21. Do not
+// reactivate the superseded policy after the explicitly bounded promotion.
+export const DECEMBER_ACTIVATION_START = '2026-12-22';
+export const DECEMBER_ACTIVATION_END = '2026-12-26';
+const december22Rates = [
+  ['S942-256/512', 200000, 200000], ['S948-256/512', 200000, 150000],
+  ['F776-256', 200000, 150000], ['F776-512', 200000, 200000],
+  ['F971-256', 200000, 150000], ['F971-512', 100000, 0],
+  ['F976-256', 200000, 100000], ['F976-512', 200000, 200000],
+  ['아이폰17', 100000, 0], ['아이폰18류', 150000, 50000],
+  ['S741', 120000, 70000], ['S937', 300000, 300000], ['A176', 50000, 0],
+];
+const december22Policies = december22Rates.flatMap(([model, mnp, change]) =>
+  [['MNP', mnp], ['기기변경', change]].filter(([, amount]) => amount > 0).map(([saleType, additionalAmount]) => {
+    const previous = decemberStrategyThroughDecember21.find(policy =>
+      policy.endDate >= DECEMBER_ACTIVATION_START && policy.model === model && policy.saleType === saleType
+    );
+    return {
+      ...previous,
+      additionalAmount,
+      startDate: DECEMBER_ACTIVATION_START,
+      endDate: DECEMBER_ACTIVATION_END,
+      highPlanBonus: 0,
+      juniorPlanDeduction: model === 'A176' ? 0 : 50000,
+      includesNp: model === S942_MODEL || model === 'S948-256/512',
+      conditionLabel: `${model === 'A176' ? '요금제 무관' : '115군 이상 · 청소년85군은 5만 원 감액'} · 전략2P · 홈 무성과 또는 월전략200%미만50%`,
+      retentionLabel: decemberStrategyRetentionLabel,
+    };
+  })
+);
+export const DECEMBER_SPECIAL_SALES = [
+  ...decemberStrategyThroughDecember21.map(policy => policy.endDate >= DECEMBER_ACTIVATION_START
+    ? { ...policy, endDate: '2026-12-21' }
+    : policy),
+  ...december22Policies,
+];
 export const DECEMBER_STOCK_SALES = NOVEMBER_STOCK_SALES.map(convert).map(policy =>
   policy.stockRule === 'kids' ? { ...policy, endDate: DECEMBER_PREVIOUS_END } : policy
 );
@@ -133,7 +169,8 @@ export function calculateDecemberSale(args={},policy){
  const planEligible=policy.stock?result.planEligible:!!plan&&(policy.model==='A176'||plan.type==='general'&&level>=115||plan.type==='junior'&&level>=85);
  const eligible=result.dateEligible&&result.typeEligible&&planEligible&&result.insuranceEligible&&result.vasEligible&&result.pointEligible;
  const highPlanBonus=plan?.key==='general_130'?policy.highPlanBonus??0:0;
- return {...result,planEligible,eligible,additionalAmount:eligible?policy.additionalAmount+highPlanBonus:0,
+ const juniorPlanDeduction=plan?.key==='junior_85'?policy.juniorPlanDeduction??0:0;
+ return {...result,planEligible,eligible,additionalAmount:eligible?Math.max(0,policy.additionalAmount+highPlanBonus-juniorPlanDeduction):0,
   ...(policy.distributionSupport ? { customerDiscount: eligible ? policy.customerDiscount : 0 } : {})};
 }
 export function decemberConfig(october={}){
