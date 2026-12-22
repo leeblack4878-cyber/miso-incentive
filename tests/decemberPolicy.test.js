@@ -14,7 +14,7 @@ const month='2026-12',config=resolvePolicyConfigForMonth(month,api.defaultConfig
 const metric=(hs=1,points=2)=>({month,strategicPointsWithoutDaemyung:points,plan115Counts:{general:hs,high:hs,known:hs,missing:0}});
 function paid(meta,{home=false,points=2,quality}={}){const day=api.normalizeDay();if(!meta.secondOnlyBundle)day.matrix[meta.ri][meta.ci]=1;for(const key of meta.vasKeys||[])day.groups.vas[key]=1;for(const key of meta.bundle2ndKeys||[])day.groups.bundle2nd[key]=1;const o=mobileSaleOffsets(meta,config,true);Object.assign(day,{specialReplacementPay:meta.specialPolicy?.replacementAmount||0,novemberStockPay:meta.specialPolicy?.homePenaltyExempt?meta.specialPolicy.replacementAmount:0,bundleFreeOffset:o.bundleOffset,bundleFreeVasOffset:o.vasOffset});const d=api.applyDailyToDraft(api.emptyDraft(),{'01':day},month,config.categoryMap,config.gibyeonColumnMap);if(home)d.homeFlat.smartHome=1;d.employeeQualityReview=quality;return {day,d,pay:api.computePay(d,'기타',null,month,config,0,metric(meta.ri<=4?1:0,points))};}
 test('December version isolated, exact VAS and bundle rates, only new keys offered',()=>{assert.equal(policyPeriodFor(month).version,DECEMBER_POLICY_VERSION);assert.equal(policyPeriodFor('2026-11').version,'2026-11-v1');assert.equal(config.vas.find(v=>v.key==='vasKyobo').rate,15000);assert.equal(nov.vas.find(v=>v.key==='vasKyobo').rate,20000);assert.deepEqual(DECEMBER_BUNDLES.map(v=>v.rate),[200000,100000,150000,200000,130000,130000,200000,100000,100000,100000,100000]);assert.equal(bundleAvailableForDate('b_L335_1101','2026-12-01'),false);assert.equal(bundleAvailableForDate('b_L335_1201','2026-11-30'),false);assert.equal(bundleAvailableForDate('b_L335_1201','2026-12-01'),true);assert.ok(specialSalesForDate('2026-12-01').every(p=>p.december));});
-test('all model prices exact, 115/junior85 required except A176, no lower-plan half amount',()=>{for(const p of DECEMBER_SPECIAL_SALES){const a={policyKey:p.key,saleDate:p.startDate,saleType:p.saleType,ri:4,strategicPoints:2,planDetail:{key:'general_115',type:'general'}};assert.equal(calculateMonthlySpecialSale(a).additionalAmount,p.additionalAmount);assert.equal(calculateMonthlySpecialSale({...a,planDetail:{key:'general_85',type:'general'}}).additionalAmount,p.model==='A176'?p.additionalAmount:0);assert.equal(calculateMonthlySpecialSale({...a,planDetail:{key:'junior_85',type:'junior'}}).additionalAmount,p.additionalAmount);assert.equal(calculateMonthlySpecialSale({...a,strategicPoints:1.9}).eligible,false);}assert.equal(DECEMBER_SPECIAL_SALES.find(x=>x.model==='A176').additionalAmount,50000);assert.ok(!DECEMBER_SPECIAL_SALES.some(x=>x.model==='A176'&&x.saleType==='기기변경'));});
+test('all model prices exact, 115/junior85 required except A176, no lower-plan half amount',()=>{for(const p of DECEMBER_SPECIAL_SALES){const a={policyKey:p.key,saleDate:p.startDate,saleType:p.saleType,ri:4,strategicPoints:2,planDetail:{key:'general_115',type:'general'}};assert.equal(calculateMonthlySpecialSale(a).additionalAmount,p.additionalAmount);assert.equal(calculateMonthlySpecialSale({...a,planDetail:{key:'general_85',type:'general'}}).additionalAmount,p.model==='A176'?p.additionalAmount:0);assert.equal(calculateMonthlySpecialSale({...a,planDetail:{key:'junior_85',type:'junior'}}).additionalAmount,Math.max(0,p.additionalAmount-(p.juniorPlanDeduction||0)));assert.equal(calculateMonthlySpecialSale({...a,strategicPoints:1.9}).eligible,false);}assert.equal(DECEMBER_SPECIAL_SALES.find(x=>x.model==='A176').additionalAmount,50000);assert.ok(!DECEMBER_SPECIAL_SALES.some(x=>x.model==='A176'&&x.saleType==='기기변경'));});
 test('strategy200 exact boundary, 2만원 HS+SIM penalty, bonus and 115 bonus half only without home',()=>{const matrix=Array.from({length:8},()=>[0,0,0,0,0,0]);matrix[1][0]=10;matrix[5][0]=2;const counts={general:10,high:10,known:10,missing:0};for(const [strategicPoints,want] of [[19.99,-240000],[20,100000]]){const q=decemberQuality({matrix,strategicPoints,plan115Counts:counts});assert.equal(q.amount,want);assert.equal(q.plan115Bonus,100000);}assert.equal(decemberQuality({matrix,strategicPoints:20,homeNoPerformance:true,plan115Counts:counts}).amount,50000);matrix[1][0]=0;assert.equal(decemberQuality({matrix,strategicPoints:0}).amount,-40000);});
 test('model extra half under either home or strategy, once; stock unaffected and C preserved',()=>{for(const home of [true,false])for(const points of [2,1.99]){const r=paid({ri:1,ci:0,specialPolicy:{replacementAmount:160000}},{home,points});assert.equal(r.pay.specialReplacementPay,home&&points>=2?160000:80000);}const r=paid({ri:4,ci:0,specialPolicy:{replacementAmount:600000,homePenaltyExempt:true}},{points:0});assert.equal(r.pay.specialReplacementPay,600000);for(const p of DECEMBER_STOCK_SALES){const args={policyKey:p.key,saleDate:'2026-12-01',saleType:p.saleType,planDetail:{key:p.stockRule==='kids'?'junior_28':'general_85',type:p.stockRule==='kids'?'junior':'general'},vasKeys:['vasPhonePass','vasKyobo']};assert.equal(calculateMonthlySpecialSale(args).additionalAmount,p.additionalAmount);}});
 test('bundle insurance and home factors combine25%, Apple base and company fee not overwritten',()=>{for(const b of DECEMBER_BUNDLES)for(const insured of [true,false])for(const home of [true,false]){const meta={ri:7,ci:0,secondOnlyBundle:true,secondParent:{ci:0},bundle2ndKeys:[b.key],bundleVasMap:{[b.key]:insured?['vasPhonePass']:['vasNone']},bundleVasCommissionExcluded:true};assert.equal(paid(meta,{home}).pay.bundle2ndPay,b.rate*(insured?1:.5)*(home?1:.5));}const sale={id:'s',sale_date:'2026-12-01',source_meta:{ri:1,planDetail:{key:'general_115',type:'general'},bundle2ndKeys:['b_L335_1201'],specialPolicy:{policyId:DECEMBER_SPECIAL_SALES.find(p=>p.model==='S942-256/512').key}}};assert.equal(companyBundleRevenue(sale).amount,286000);});
@@ -157,7 +157,7 @@ test('December 10 restores S942 change and matches S948 terms for both sale type
  const s942='S942-256/512';
  assert.equal(find('2026-12-09',s942,'MNP').additionalAmount,140000);
  assert.equal(find('2026-12-09',s942,'기기변경'),undefined);
- for(const saleDate of ['2026-12-10','2026-12-31'])for(const [saleType,rate,ri] of [['MNP',200000,1],['기기변경',100000,4]]){
+ for(const saleDate of ['2026-12-10','2026-12-21'])for(const [saleType,rate,ri] of [['MNP',200000,1],['기기변경',100000,4]]){
   const policy=find(saleDate,s942,saleType);
   const reference=find(saleDate,'S948-256/512',saleType);
   assert.equal(policy.key,find('2026-12-08',s942,saleType).key);
@@ -226,4 +226,47 @@ test('December 17 adds the high-plan bonus only to payable strategic-model sale 
   assert.equal(paid(meta,{home,points}).pay.specialReplacementPay,50000);
  }
  assert.equal(dayAfterSaleDeletion(paid(meta).day,{source_type:'mobile',sale_date:'2026-12-17',source_meta:meta}).specialReplacementPay,0);
+});
+
+test('December 22–26 exact model rates, youth deduction, no high-plan bonus, and date boundaries',()=>{
+ const expected=[['S942-256/512',200000,200000],['S948-256/512',200000,150000],['F776-256',200000,150000],['F776-512',200000,200000],['F971-256',200000,150000],['F971-512',100000,0],['F976-256',200000,100000],['F976-512',200000,200000],['아이폰17',100000,0],['아이폰18류',150000,50000],['S741',120000,70000],['S937',300000,300000],['A176',50000,0]];
+ for(const date of ['2026-12-22','2026-12-25','2026-12-26']){
+  const policies=specialSalesForDate(date).filter(p=>!p.stock&&!p.distributionSupport);
+  assert.equal(policies.length,23);
+  assert.equal(new Set(policies.map(p=>p.key)).size,policies.length);
+  assert.ok(!policies.some(p=>p.model==='S947-256/512'));
+  for(const [model,mnp,change] of expected)for(const [saleType,amount] of [['MNP',mnp],['기기변경',change]]){
+   const policy=policies.find(p=>p.model===model&&p.saleType===saleType);
+   if(!amount){assert.equal(policy,undefined);continue;}
+   assert.equal(policy.additionalAmount,amount);
+   assert.equal(policy.includesNp,['S942-256/512','S948-256/512'].includes(model));
+   assert.ok(!policy.conditionLabel.includes('5만 원 추가'));
+   const args={policyKey:policy.key,saleDate:date,saleType,strategicPoints:2};
+   for(const key of ['general_115','general_130','junior_85','general_85','junior_75','senior_47']){
+    const eligible=model==='A176'||['general_115','general_130','junior_85'].includes(key);
+    const want=eligible?Math.max(0,amount-(key==='junior_85'&&model!=='A176'?50000:0)):0;
+    const result=calculateMonthlySpecialSale({...args,planDetail:{key,type:key.split('_')[0]}});
+    assert.equal(result.eligible,eligible,`${date} ${model} ${saleType} ${key}`);
+    assert.equal(result.additionalAmount,want);
+    if(!eligible)continue;
+    for(const [home,points,factor] of [[true,2,1],[false,2,.5],[true,1.99,.5],[false,1.99,.5]]){
+     const meta={ri:saleType==='MNP'?1:4,ci:0,specialPolicy:{policyId:policy.key,replacementAmount:want}};
+     const saved=paid(meta,{home,points});
+     assert.equal(saved.pay.specialReplacementPay,want*factor);
+     assert.equal(dayAfterSaleDeletion(saved.day,{source_type:'mobile',sale_date:date,source_meta:meta}).specialReplacementPay,0);
+    }
+   }
+   for(const overrides of [{strategicPoints:1.99},{saleType:'010 신규'},{planDetail:null}]){
+    assert.equal(calculateMonthlySpecialSale({...args,planDetail:{key:'general_115',type:'general'},...overrides}).eligible,false);
+   }
+  }
+ }
+ const before=specialSalesForDate('2026-12-21').find(p=>p.model==='S942-256/512'&&p.saleType==='기기변경');
+ assert.equal(calculateMonthlySpecialSale({policyKey:before.key,saleDate:'2026-12-21',saleType:'기기변경',strategicPoints:2,planDetail:{key:'general_130',type:'general'}}).additionalAmount,150000);
+ assert.equal(calculateMonthlySpecialSale({policyKey:before.key,saleDate:'2026-12-21',saleType:'기기변경',strategicPoints:2,planDetail:{key:'junior_85',type:'junior'}}).additionalAmount,100000);
+ for(const date of ['2026-12-27','2026-12-31','2027-01-01']){
+  assert.equal(specialSalesForDate(date).filter(p=>!p.stock&&!p.distributionSupport).length,0);
+  assert.equal(calculateMonthlySpecialSale({policyKey:before.key,saleDate:date,saleType:'기기변경',strategicPoints:2,planDetail:{key:'general_130',type:'general'}})?.additionalAmount||0,0);
+ }
+ assert.ok(specialSalesForDate('2026-12-27').some(p=>p.stock));
 });

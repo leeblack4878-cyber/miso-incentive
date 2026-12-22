@@ -114,3 +114,46 @@ for(const width of [320,390])test(`${width}px parent sale customer search keeps 
  const d=page.getByRole('dialog',{name:'모바일 실적 입력',exact:true});await d.getByLabel('가입구분',{exact:true}).selectOption('7');await d.getByRole('button',{name:'번들',exact:true}).click();const select=d.getByLabel('기존 휴대폰 판매',{exact:true});await expect(select.locator('option').nth(1)).toContainText('최근고객');await select.selectOption('older');
  await d.getByLabel('모단말 판매 고객 검색',{exact:true}).fill('최근');await expect(select).toHaveValue('older');await expect(select.locator('option')).toHaveCount(3);await d.getByLabel('모단말 판매 고객 검색',{exact:true}).fill('없는고객');await expect(select.locator('option')).toHaveCount(2);await expect(d.getByPlaceholder('고객명을 입력해주세요')).toHaveValue('이전고객');
 });
+
+for(const [width,date] of [[320,'2026-12-22'],[390,'2026-12-26']])test(`${width}px December 22–26 saves table rates and edits youth deduction without high-plan bonus`,async({page})=>{
+ const state=await open(page,width,date);
+ const d=page.getByRole('dialog',{name:'모바일 실적 입력',exact:true});
+ await d.getByPlaceholder('고객명을 입력해주세요').fill('새정책검증');
+ await d.getByLabel('가입구분',{exact:true}).selectOption('4');
+ await d.getByRole('button',{name:'특가&지인정책',exact:true}).click();
+ await expect(d.getByRole('button',{name:/S947/})).toHaveCount(0);
+ await d.getByRole('button',{name:/S942-256\/512\(NP\) · 기기변경/}).click();
+ await plan(d,'general_130');
+ await expect(d.getByLabel('선택한 정책 조건')).toContainText('청소년85군은 5만 원 감액');
+ await expect(d.getByLabel('선택한 정책 조건')).not.toContainText('유치 시 5만 원 추가');
+ await d.getByRole('button',{name:/교보문고 sam/}).click();
+ await d.getByRole('button',{name:/V컬러링.*벨링/}).click();
+ await d.getByLabel('10/16 지급 조건 확인').check();
+ expect(await d.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+ await d.getByRole('button',{name:'실적 등록',exact:true}).click();
+ await expect(d).toHaveCount(0);
+ expect(state.writes[0].p_meta.specialPolicy.replacementAmount).toBe(200000);
+ expect(state.day.specialReplacementPay).toBe(200000);
+ await page.getByRole('button',{name:'판매건 수정',exact:true}).click();
+ await d.getByRole('group',{name:'요금제 유형',exact:true}).getByRole('button',{name:'주니어',exact:true}).click();
+ await d.getByLabel('세부 요금제',{exact:true}).selectOption('junior_85');
+ await d.getByRole('button',{name:'수정 저장',exact:true}).click();
+ await expect(d).toHaveCount(0);
+ expect(state.writes[1].p_meta.specialPolicy.replacementAmount).toBe(150000);
+ expect(state.day.specialReplacementPay).toBe(150000);
+ await page.getByRole('button',{name:'판매건 수정',exact:true}).click();
+ await d.getByRole('button',{name:'특가&지인정책',exact:true}).click();
+ await d.getByRole('button',{name:/아이폰18류 · 기기변경/}).click();
+ await d.getByRole('button',{name:'수정 저장',exact:true}).click();
+ await expect(d).toHaveCount(0);
+ expect(state.writes[2].p_meta.specialPolicy.replacementAmount).toBe(0);
+ expect(state.writes[2].p_meta.specialPolicy.eligible).toBe(true);
+ expect(state.day.specialReplacementPay).toBe(0);
+});
+test('December 27 offers no expired model promotion or reverted high-plan policy',async({page})=>{
+ await open(page,320,'2026-12-27');
+ const d=page.getByRole('dialog',{name:'모바일 실적 입력',exact:true});
+ await d.getByLabel('가입구분',{exact:true}).selectOption('1');
+ await d.getByRole('button',{name:'특가&지인정책',exact:true}).click();
+ await expect(d.getByRole('button',{name:/S942|S947|S948|S937|아이폰18류/})).toHaveCount(0);
+});
