@@ -40,6 +40,22 @@ export const DECEMBER_DISTRIBUTION_SUPPORT = ['S942', 'S948', 'S937', 'S947', 'F
   }))
 );
 
+export const DECEMBER_27_ACTIVATION_START = '2026-12-27';
+export const DECEMBER_27_ACTIVATION_END = '2026-12-31';
+export const DECEMBER_27_SUPPORT_END = '2027-01-02';
+export const DECEMBER_27_DISTRIBUTION_SUPPORT = ['S942','S948','F971-256','F776-512','F976-512','S937'].flatMap(deviceModel =>
+  ['MNP','기기변경'].map((saleType,index)=>({
+    key:`dec1227_support_${deviceModel.toLowerCase().replaceAll('-','_')}_${index}`,
+    model:`유통망 지원금 · ${deviceModel}`,
+    deviceModel,saleType,additionalAmount:0,
+    customerDiscount:deviceModel==='S937'?400000:saleType==='MNP'?300000:250000,
+    distributionSupport:true,excludeChangeC:true,generalHighPlanOnly:true,
+    requiredStrategicPoints:2,startDate:DECEMBER_27_ACTIVATION_START,endDate:DECEMBER_27_SUPPORT_END,
+    policyVersion:DECEMBER_POLICY_VERSION,december:true,
+    conditionLabel:'일반 115군 이상 · 전략P 2점 이상 유지 · 기변 C타겟 제외',
+    retentionLabel:'유통망 입력 시 최초 개통 요금제 6개월 유지.',
+  }))
+);
 const decemberStrategyBeforeDecember9 = [
   ...NOVEMBER_SPECIAL_SALES.filter(p=>p.endDate>=DECEMBER_START).map(convert).map(policy =>
     policy.model === s947Model ? { ...policy, endDate: DECEMBER_PREVIOUS_END } : policy
@@ -155,22 +171,39 @@ const december22Policies = december22Rates.flatMap(([model, mnp, change]) =>
     };
   })
 );
+// 12/27–31 is a fresh, bounded promotion; no January activation carryover.
+const december27Rates = [
+  ['S942-256/512',200000,100000],['S948-256/512',200000,100000],
+  ['F776-256',200000,70000],['F776-512',200000,120000],
+  ['F971-256',200000,100000],['F971-512',100000,0],
+  ['F976-256',200000,70000],['F976-512',200000,150000],
+  ['아이폰17',100000,0],['아이폰18류',150000,30000],
+  ['S741',120000,70000],['S937',300000,300000],['A176',50000,0],
+];
+const december27Policies = december27Rates.flatMap(([model,mnp,change]) =>
+  [['MNP',mnp],['기기변경',change]].filter(([,amount])=>amount>0).map(([saleType,additionalAmount])=>{
+    const previous=december22Policies.find(p=>p.model===model&&p.saleType===saleType);
+    return {...previous,additionalAmount,startDate:DECEMBER_27_ACTIVATION_START,endDate:DECEMBER_27_ACTIVATION_END};
+  })
+);
 export const DECEMBER_SPECIAL_SALES = [
   ...decemberStrategyThroughDecember21.map(policy => policy.endDate >= DECEMBER_ACTIVATION_START
     ? { ...policy, endDate: '2026-12-21' }
     : policy),
   ...december22Policies,
+  ...december27Policies,
 ];
 export const DECEMBER_STOCK_SALES = NOVEMBER_STOCK_SALES.map(convert).map(policy =>
   policy.stockRule === 'kids' ? { ...policy, endDate: DECEMBER_PREVIOUS_END } : policy
 );
 export function calculateDecemberSale(args={},policy){
  const result=calculateNovemberSale(args,policy),plan=getMobilePlan(args.planDetail),level=Number(plan?.key.split('_')[1]||0);
- const planEligible=policy.stock?result.planEligible:!!plan&&(policy.model==='A176'||plan.type==='general'&&level>=115||plan.type==='junior'&&level>=85);
- const eligible=result.dateEligible&&result.typeEligible&&planEligible&&result.insuranceEligible&&result.vasEligible&&result.pointEligible;
+ const planEligible=policy.stock?result.planEligible:!!plan&&(policy.generalHighPlanOnly?plan.type==='general'&&level>=115:policy.model==='A176'||plan.type==='general'&&level>=115||plan.type==='junior'&&level>=85);
+ const targetEligible=!policy.excludeChangeC||policy.saleType!=='기기변경'||[2,3].includes(args.ri);
+ const eligible=result.dateEligible&&result.typeEligible&&planEligible&&targetEligible&&result.insuranceEligible&&result.vasEligible&&result.pointEligible;
  const highPlanBonus=plan?.key==='general_130'?policy.highPlanBonus??0:0;
  const juniorPlanDeduction=plan?.key==='junior_85'?policy.juniorPlanDeduction??0:0;
- return {...result,planEligible,eligible,additionalAmount:eligible?Math.max(0,policy.additionalAmount+highPlanBonus-juniorPlanDeduction):0,
+ return {...result,planEligible,targetEligible,eligible,additionalAmount:eligible?Math.max(0,policy.additionalAmount+highPlanBonus-juniorPlanDeduction):0,
   ...(policy.distributionSupport ? { customerDiscount: eligible ? policy.customerDiscount : 0 } : {})};
 }
 export function decemberConfig(october={}){

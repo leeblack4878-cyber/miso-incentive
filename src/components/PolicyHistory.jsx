@@ -3,8 +3,8 @@ import {POLICY_CHANGE_HISTORY} from '../policyChangeHistory';
 
 export default function PolicyHistory(){
   const [month,setMonth]=useState('all');
-  const months=[...new Set(POLICY_CHANGE_HISTORY.map(item=>item.month))].sort().reverse();
-  const records=POLICY_CHANGE_HISTORY.filter(item=>month==='all'||item.month===month);
+  const months=[...new Set(POLICY_CHANGE_HISTORY.flatMap(item=>[item.month,...(item.alsoMonths||[])]))].sort().reverse();
+  const records=POLICY_CHANGE_HISTORY.filter(item=>month==='all'||item.month===month||item.alsoMonths?.includes(month));
   return <section aria-label="정책 히스토리" className="space-y-3">
     <div className="flex items-start justify-between gap-3 px-1">
       <div className="min-w-0"><h2 className="text-lg font-bold text-gray-900">정책 히스토리</h2><p className="mt-1 text-xs text-gray-500">적용일 기준으로 변경 내용을 확인하세요.</p></div>
