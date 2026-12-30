@@ -264,9 +264,62 @@ test('December 22–26 exact model rates, youth deduction, no high-plan bonus, a
  const before=specialSalesForDate('2026-12-21').find(p=>p.model==='S942-256/512'&&p.saleType==='기기변경');
  assert.equal(calculateMonthlySpecialSale({policyKey:before.key,saleDate:'2026-12-21',saleType:'기기변경',strategicPoints:2,planDetail:{key:'general_130',type:'general'}}).additionalAmount,150000);
  assert.equal(calculateMonthlySpecialSale({policyKey:before.key,saleDate:'2026-12-21',saleType:'기기변경',strategicPoints:2,planDetail:{key:'junior_85',type:'junior'}}).additionalAmount,100000);
- for(const date of ['2026-12-27','2026-12-31','2027-01-01']){
+ for(const date of ['2027-01-01','2027-01-02','2027-01-03']){
   assert.equal(specialSalesForDate(date).filter(p=>!p.stock&&!p.distributionSupport).length,0);
   assert.equal(calculateMonthlySpecialSale({policyKey:before.key,saleDate:date,saleType:'기기변경',strategicPoints:2,planDetail:{key:'general_130',type:'general'}})?.additionalAmount||0,0);
  }
  assert.ok(specialSalesForDate('2026-12-27').some(p=>p.stock));
+});
+
+
+test('December 27–31 new activation rates, youth deduction, no high-plan bonus, dates and pay',()=>{
+ const expected=[['S942-256/512',200000,100000],['S948-256/512',200000,100000],['F776-256',200000,70000],['F776-512',200000,120000],['F971-256',200000,100000],['F971-512',100000,0],['F976-256',200000,70000],['F976-512',200000,150000],['아이폰17',100000,0],['아이폰18류',150000,30000],['S741',120000,70000],['S937',300000,300000],['A176',50000,0]];
+ for(const date of ['2026-12-27','2026-12-31']){
+  const policies=specialSalesForDate(date).filter(p=>!p.stock&&!p.distributionSupport);
+  assert.equal(policies.length,23);
+  assert.ok(!policies.some(p=>p.model==='S947-256/512'));
+  for(const [model,mnp,change] of expected)for(const [saleType,amount] of [['MNP',mnp],['기기변경',change]]){
+   const p=policies.find(x=>x.model===model&&x.saleType===saleType);
+   if(!amount){assert.equal(p,undefined);continue;}
+   assert.equal(p.additionalAmount,amount);
+   assert.equal(p.endDate,'2026-12-31');
+   const args={policyKey:p.key,saleDate:date,saleType,strategicPoints:2,ri:saleType==='MNP'?1:4};
+   for(const key of ['general_115','general_130','junior_85','general_85','junior_75','senior_47']){
+    const eligible=model==='A176'||['general_115','general_130','junior_85'].includes(key);
+    const gross=eligible?Math.max(0,amount-(key==='junior_85'&&model!=='A176'?50000:0)):0;
+    const result=calculateMonthlySpecialSale({...args,planDetail:{key,type:key.split('_')[0]}});
+    assert.equal(result.eligible,eligible);assert.equal(result.additionalAmount,gross);
+    if(eligible)for(const [home,points,factor] of [[true,2,1],[false,2,.5],[true,1.99,.5],[false,1.99,.5]]){
+     const meta={ri:args.ri,ci:0,specialPolicy:{policyId:p.key,replacementAmount:gross}};
+     const record=paid(meta,{home,points});
+     assert.equal(record.pay.specialReplacementPay,gross*factor);
+     assert.equal(dayAfterSaleDeletion(record.day,{source_type:'mobile',sale_date:date,source_meta:meta}).specialReplacementPay,0);
+    }
+   }
+   assert.equal(calculateMonthlySpecialSale({...args,planDetail:{key:'general_115',type:'general'},strategicPoints:1.99}).eligible,false);
+  }
+ }
+});
+test('December 27 to January 2 distribution is exclusive support, general 115+, no C, normal fee',()=>{
+ const models=['S942','S948','F971-256','F776-512','F976-512','S937'];
+ for(const date of ['2026-12-27','2026-12-31','2027-01-01','2027-01-02']){
+  const policies=specialSalesForDate(date).filter(p=>p.distributionSupport);
+  assert.equal(policies.length,12);
+  assert.deepEqual([...new Set(policies.map(p=>p.deviceModel))].sort(),[...models].sort());
+  for(const p of policies){
+   const args={policyKey:p.key,saleDate:date,saleType:p.saleType,ri:p.saleType==='MNP'?1:2,strategicPoints:2,planDetail:{key:'general_115',type:'general'}};
+   const want=p.deviceModel==='S937'?400000:p.saleType==='MNP'?300000:250000;
+   for(const key of ['general_115','general_130']){
+    const result=calculateMonthlySpecialSale({...args,planDetail:{key,type:'general'}});
+    assert.equal(result.eligible,true);assert.equal(result.customerDiscount,want);assert.equal(result.additionalAmount,0);
+   }
+   for(const overrides of [{planDetail:{key:'junior_85',type:'junior'}},{planDetail:{key:'general_105',type:'general'}},{strategicPoints:1.99},{saleType:'010 신규'},...(p.saleType==='기기변경'?[{ri:4},{ri:undefined}]:[])]){
+    const result=calculateMonthlySpecialSale({...args,...overrides});
+    assert.equal(result.eligible,false);assert.equal(result.customerDiscount,0);assert.equal(result.additionalAmount,0);
+   }
+   const meta={ri:args.ri,ci:0,vasKeys:['vasKyobo']};
+   assert.deepEqual(paid({...meta,specialPolicy:{policyId:p.key,policyType:'additive',replacementAmount:0,customerDiscount:want}},{home:true}).pay,paid(meta,{home:true}).pay);
+  }
+ }
+ for(const date of ['2026-12-26','2027-01-03'])assert.equal(specialSalesForDate(date).filter(p=>p.distributionSupport).length,0);
 });

@@ -1920,7 +1920,7 @@ export default function DailyInputTab({ month, dailyDays, saveDailyDay, config, 
                   onChange={e=>{
                     const ri=Number(e.target.value);
                     const chosen=specialPolicies.find(p=>p.id===mobileSpecialPolicyId);
-                    if(chosen?.saleType&&chosen.saleType!==septemberMobileSaleType(ri)){setMobileSpecialPolicyId('');setMobileSpecialExceptionAmount('');}
+                    if(chosen&&!policiesForSaleType([chosen],ri).length){setMobileSpecialPolicyId('');setMobileSpecialExceptionAmount('');}
                     if(ri===7||mobileSaleDraft.ri===7){setSecondParent(null);setMobileVasKeys([]);setMobileStrategicPlan(false);setMobileBundle2ndKeys([]);setMobileBundleVasMap({});setMobileBundleSaleTypeMap({});setMobileUsedMnpBundle(false);setMobileSaleKind('normal');setMobileSpecialPolicyId('');setMobileReminders({plan:'keep',services:{}});}
                     const ci=month>='2026-10'?mobilePlanCommissionColumn(planDetail,ri):MATRIX_ROW_DEFS[ri]?.hasTiers ? null : 0;
                     setMobileSaleDraft({ri,ci,label:ci===null?'':mobileLabelFor(ri,ci)});

@@ -150,10 +150,33 @@ for(const [width,date] of [[320,'2026-12-22'],[390,'2026-12-26']])test(`${width}
  expect(state.writes[2].p_meta.specialPolicy.eligible).toBe(true);
  expect(state.day.specialReplacementPay).toBe(0);
 });
-test('December 27 offers no expired model promotion or reverted high-plan policy',async({page})=>{
- await open(page,320,'2026-12-27');
+for(const width of [320,390])test(`${width}px December 27 activation and exclusive distribution support, C hidden, edit replaces amount`,async({page})=>{
+ const state=await open(page,width,'2026-12-27');
  const d=page.getByRole('dialog',{name:'모바일 실적 입력',exact:true});
- await d.getByLabel('가입구분',{exact:true}).selectOption('1');
+ await d.getByPlaceholder('고객명을 입력해주세요').fill('정책검증');
+ await d.getByLabel('가입구분',{exact:true}).selectOption('4');
  await d.getByRole('button',{name:'특가&지인정책',exact:true}).click();
- await expect(d.getByRole('button',{name:/S942|S947|S948|S937|아이폰18류/})).toHaveCount(0);
+ await expect(d.getByRole('button',{name:/유통망 지원금/})).toHaveCount(0);
+ await expect(d.getByRole('button',{name:/S947/})).toHaveCount(0);
+ await d.getByLabel('가입구분',{exact:true}).selectOption('2');
+ await expect(d.getByRole('button',{name:/유통망 지원금/})).toHaveCount(6);
+ await d.getByRole('button',{name:/S942-256\/512\(NP\) · 기기변경/}).click();
+ await plan(d,'general_130');
+ await d.getByRole('button',{name:/교보문고 sam/}).click();
+ await d.getByRole('button',{name:/V컬러링.*벨링/}).click();
+ await d.getByLabel('10/16 지급 조건 확인').check();
+ expect(await d.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+ await d.getByRole('button',{name:'실적 등록',exact:true}).click();
+ await expect(d).toHaveCount(0);
+ expect(state.writes[0].p_meta.specialPolicy.replacementAmount).toBe(100000);
+ expect(state.day.specialReplacementPay).toBe(100000);
+ await page.getByRole('button',{name:'판매건 수정',exact:true}).click();
+ await d.getByRole('button',{name:'특가&지인정책',exact:true}).click();
+ await d.getByRole('button',{name:/유통망 지원금 · S942 · 기기변경/}).click();
+ await expect(d.getByLabel('선택한 정책 조건')).toContainText('기변 C타겟 제외');
+ await d.getByRole('button',{name:'수정 저장',exact:true}).click();
+ await expect(d).toHaveCount(0);
+ expect(state.writes[1].p_meta.specialPolicy.customerDiscount).toBe(250000);
+ expect(state.writes[1].p_meta.specialPolicy.replacementAmount).toBe(0);
+ expect(state.day.specialReplacementPay).toBe(0);
 });
